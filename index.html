@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini GTA 3D</title>
+<style>
+  body { margin:0; overflow:hidden; font-family:Arial,sans-serif; background:#000; user-select:none; }
+  canvas { display:block; }
+  div { box-sizing:border-box; }
+  #radar { position:fixed; left:16px; bottom:16px; width:200px; }
+  #mapa { border:3px solid #111; border-radius:12px; }
+  .barras { display:flex; gap:4px; margin-top:4px; }
+  .barra { flex:1; height:10px; background:#222c; } .barra div { height:100%; width:100%; }
+  #hp { background:#5a5; } #colete { background:#49d; width:0; } #lataria { background:#da3; }
+  #info { position:fixed; right:16px; top:12px; color:#fff; text-align:right; text-shadow:0 0 4px #000; line-height:1.6; font-size:17px; }
+  #aviso { position:fixed; bottom:30px; width:100%; text-align:center; color:#fff; font-size:20px; text-shadow:0 0 6px #000; pointer-events:none; }
+  #mira { position:fixed; left:50%; top:50%; width:8px; height:8px; margin:-4px; border:2px solid #fff; border-radius:50%; display:none; pointer-events:none; }
+  #sangue { position:fixed; inset:0; box-shadow:inset 0 0 160px #c00; opacity:0; pointer-events:none; }
+  #morte { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:#400a; color:#e33; font-size:64px; font-weight:bold; }
+  #roda { position:fixed; inset:0; display:none; background:#0007; pointer-events:none; }
+  .fatia { position:absolute; width:130px; height:80px; margin:-40px -65px; background:#111c; color:#fff; border:2px solid #555; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:14px; }
+  .fatia.sel { border-color:#fff; background:#357; } .fatia.sem { opacity:.35; }
+  #inicio, #pausa { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#000d; color:#fff; text-align:center; line-height:1.5; }
+  #inicio { cursor:pointer; } #pausa { display:none; }
+  #grande { border:2px solid #fff; border-radius:8px; cursor:crosshair; max-width:95vw; }
+  button { font-size:18px; padding:8px 30px; margin-top:10px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="radar"><canvas id="mapa" width="200" height="150"></canvas>
+  <div class="barras"><div class="barra"><div id="hp"></div></div><div class="barra"><div id="colete"></div></div></div>
+  <div class="barras" id="barcarro"><div class="barra"><div id="lataria"></div></div></div>
+</div>
+<div id="info"><b id="zona"></b><br><b id="arma"></b><br>Moedas: <b id="moedas">0</b> / <b id="total">0</b><br><b id="vel"></b></div>
+<div id="aviso"></div><div id="mira"></div><div id="sangue"></div><div id="roda"></div><div id="morte">VOCÊ MORREU</div>
+<div id="pausa"><h2>PAUSADO</h2><canvas id="grande" width="900" height="480"></canvas>
+  <div>Roda do mouse: zoom · Arraste: mover · Clique: marcar destino<br>🔴 você · 🔵 veículos · 🟡 moedas · 🟢 armas já descobertas · ✚ hospital · 🟣 destino</div>
+  <button id="voltar">Continuar</button></div>
+<div id="inicio"><h1>MINI GTA 3D — v3</h1>
+  <p><b>A pé:</b> WASD andar · Shift correr · Espaço pular · E entrar no veículo<br>
+  <b>Combate:</b> botão esquerdo bater/atirar · botão direito mirar (ou defender) · F chute · R recarregar<br>
+  <b>Armas:</b> segure Q ou Tab para a roda · teclas 1 a 6<br>
+  <b>Veículo:</b> Shift turbo · Espaço freio de mão · R consertar · E sair<br>
+  <b>P</b> ou <b>Esc</b>: pausa com mapa<br>As armas estão escondidas pelo mapa. Procure!</p>
+  <h2>Clique para jogar</h2></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ===== CONFIGURAÇÕES =====
+const QUADRAS = 11;          // quadras da cidade por lado
+const TAMANHO = 42;         // tamanho de cada quadra
+const RUA = 13;             // largura da rua
+const LARG_RURAL = 950;     // largura da zona rural
+const GRAVIDADE = 24;
+const VEL_CARRO = 40;
+const NUM_PEDESTRES = 70;
+const NUM_TRANSITO = 18;
+const NUM_MOEDAS = 50;
+
+const C = QUADRAS * TAMANHO / 2;            // metade da cidade
+const BORDA = C + RUA / 2;
+const FIM = BORDA + LARG_RURAL;             // limite leste
+const XR = BORDA + 260, XR2 = BORDA + 640;                     // estrada de terra norte-sul
+
+const sortear = (a, b) => a + Math.random() * (b - a);
+const escolher = l => l[Math.floor(Math.random() * l.length)];
+const limitar = THREE.MathUtils.clamp;
+const suave = t => { t = limitar(t, 0, 1); return t * t * (3 - 2 * t); };
+
+// ===== RELEVO =====
+function altura(x, z) {
+  if (x <= BORDA) return 0;
+  const h = Math.max(0, Math.sin(x * 0.035) * Math.cos(z * 0.04) * 7 + Math.sin(x * 0.011 + z * 0.017) * 6 + 2);
+  // achata perto da cidade e das estradas de terra
+  return h * suave((x - BORDA) / 50) * suave((Math.abs(z) - 8) / 30) * suave((Math.abs(x - XR) - 8) / 30) * suave((Math.abs(x - XR2) - 8) / 30);
+}
+
+// ===== CENA =====
+const cena = new THREE.Scene();
+cena.fog = new THREE.Fog(0xbfd9ee, 120, 420);
+const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 1200);
+const render = new THREE.WebGLRenderer({ antialias: true });
+render.setSize(innerWidth, innerHeight);
+render.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+render.shadowMap.enabled = true;
+render.shadowMap.type = THREE.PCFSoftShadowMap;
+render.toneMapping = THREE.ACESFilmicToneMapping;
+render.toneMappingExposure = 1.05;
+document.body.appendChild(render.domElement);
+
+cena.add(new THREE.HemisphereLight(0xcfe6ff, 0x6b5a3a, 1.4));
+const sol = new THREE.DirectionalLight(0xfff0d0, 2.6);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.bias = -0.0005;
+Object.assign(sol.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, far: 250 });
+cena.add(sol, sol.target);
+
+// ===== TEXTURAS (desenhadas por código) =====
+function textura(tam, desenhar, rx = 1, ry = 1) {
+  const c = document.createElement('canvas');
+  c.width = c.height = tam;
+  desenhar(c.getContext('2d'), tam);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+function ruido(g, t, base, cores, n, s = 2) {
+  g.fillStyle = base; g.fillRect(0, 0, t, t);
+  for (let i = 0; i < n; i++) { g.fillStyle = escolher(cores); g.fillRect(Math.random() * t, Math.random() * t, s, s); }
+}
+const texAsfalto = textura(256, (g, t) => ruido(g, t, '#3b3b40', ['#333338', '#46464c', '#505056'], 5000), 60, 60);
+const texCalcada = textura(256, (g, t) => {
+  ruido(g, t, '#a8a49c', ['#9c9890', '#b4b0a8'], 3000);
+  g.strokeStyle = '#7d7a73'; g.lineWidth = 2;
+  for (let i = 0; i <= t; i += 64) { g.strokeRect(i, 0, 64, t); g.strokeRect(0, i, t, 64); }
+}, 7, 7);
+const texGrama = textura(256, (g, t) => ruido(g, t, '#5b8c36', ['#4d7a2c', '#6a9c40', '#7aa848', '#537f30'], 7000, 3), 1, 1);
+const texTerra = textura(256, (g, t) => ruido(g, t, '#8a6a44', ['#7a5c3a', '#9b7a52', '#6f5434'], 5000, 3), 40, 1);
+const texPlantacao = textura(128, (g, t) => {
+  ruido(g, t, '#6e4f2f', ['#5f432a', '#7d5b38'], 900, 3);
+  for (let x = 8; x < t; x += 24) for (let y = 0; y < t; y += 7) { g.fillStyle = escolher(['#7fbf3f', '#a5cf4a', '#68a832']); g.fillRect(x + sortear(-3, 3), y, 8, 5); }
+}, 6, 6);
+const texMadeira = textura(128, (g, t) => {
+  ruido(g, t, '#8b5a2b', ['#7a4d24', '#9c6a38'], 800, 3);
+  g.fillStyle = '#4a2e14'; for (let x = 0; x < t; x += 21) g.fillRect(x, 0, 2, t);
+});
+function texFachada(parede, vidro) {
+  return textura(128, (g, t) => {
+    ruido(g, t, parede, ['rgba(0,0,0,.08)', 'rgba(255,255,255,.08)'], 900, 3);
+    for (let i = 0; i < 2; i++) {
+      const x = 10 + i * 64;
+      g.fillStyle = '#ddd'; g.fillRect(x - 3, 25, 50, 76);
+      const gr = g.createLinearGradient(x, 28, x + 44, 98);
+      gr.addColorStop(0, '#cfe8ff'); gr.addColorStop(0.4, vidro); gr.addColorStop(1, '#16222e');
+      g.fillStyle = gr; g.fillRect(x, 28, 44, 70);
+      g.fillStyle = '#ddd'; g.fillRect(x + 21, 28, 2, 70);
+    }
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, 118, t, 10);
+  });
+}
+
+const mat = (cor, extra = {}) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.85, ...extra });
+const matTex = (map, extra = {}) => mat(0xffffff, { map, ...extra });
+const matFachadas = [['#b5523b', '#4a7fa8'], ['#d9c7a0', '#3d6c8c'], ['#8d99a6', '#2f5f86'], ['#e8e4da', '#5590b5'], ['#6f8f7a', '#35606e'], ['#34495e', '#6aa5d0']]
+  .map(([a, b]) => matTex(texFachada(a, b), { roughness: 0.6 }));
+const texTijolo = textura(128, (g, t) => {
+  ruido(g, t, '#c9c2b6', ['#bbb3a6'], 300);
+  for (let y = 0; y < t; y += 16) for (let x = -(y % 32 ? 16 : 0); x < t; x += 32) { g.fillStyle = escolher(['#9c4a35', '#8a3f2e', '#a8553d']); g.fillRect(x + 1, y + 1, 30, 14); }
+}, 3, 3);
+matFachadas.push(...[['#9c4a35', '#38576b'], ['#c8b08a', '#27465c']].map(([a, b]) => matTex(texFachada(a, b), { bumpMap: texTijolo, bumpScale: 0.6 })));
+const matTelhado = mat(0x55504c, { map: texTijolo });
+
+function malha(geo, material, x = 0, y = 0, z = 0, pai = cena, sombra = true) {
+  const m = new THREE.Mesh(geo, typeof material === 'number' ? mat(material) : material);
+  m.position.set(x, y, z);
+  m.castShadow = sombra;
+  m.receiveShadow = true;
+  pai.add(m);
+  return m;
+}
+const caixa = (l, a, p, m, x, y, z, pai, s) => malha(new THREE.BoxGeometry(l, a, p), m, x, y, z, pai, s);
+function plano(l, p, material, x, y, z) {
+  const m = malha(new THREE.PlaneGeometry(l, p), material, x, y, z, cena, false);
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+// céu em degradê e nuvens
+const texCeu = textura(512, (g, t) => {
+  const gr = g.createLinearGradient(0, 0, 0, t);
+  gr.addColorStop(0, '#2f6fc4'); gr.addColorStop(0.35, '#7fb5e8'); gr.addColorStop(0.5, '#d8e9f5'); gr.addColorStop(1, '#d8e9f5');
+  g.fillStyle = gr; g.fillRect(0, 0, t, t);
+  for (let i = 0; i < 35; i++) {
+    const x = sortear(0, t), y = sortear(t * 0.2, t * 0.43);
+    g.fillStyle = 'rgba(255,255,255,.18)';
+    for (let k = 0; k < 8; k++) { g.beginPath(); g.ellipse(x + sortear(-20, 20), y + sortear(-4, 4), sortear(8, 22), sortear(3, 8), 0, 0, 7); g.fill(); }
+  }
+});
+const ceu = malha(new THREE.SphereGeometry(900, 32, 16), new THREE.MeshBasicMaterial({ map: texCeu, side: THREE.BackSide, fog: false }), 0, 0, 0, cena, false);
+ceu.receiveShadow = false;
+
+// ===== COLISÃO (grade para ficar leve) =====
+const grade = new Map();
+const solidos = [];
+function solido(x, z, l, p, h = 3) {
+  const s = { h, x1: x - l / 2, x2: x + l / 2, z1: z - p / 2, z2: z + p / 2 };
+  solidos.push(s);
+  for (let i = Math.floor(s.x1 / 20); i <= Math.floor(s.x2 / 20); i++)
+    for (let j = Math.floor(s.z1 / 20); j <= Math.floor(s.z2 / 20); j++) {
+      const k = i + ',' + j;
+      if (!grade.has(k)) grade.set(k, []);
+      grade.get(k).push(s);
+    }
+}
+function colide(x, z, r) {
+  if (x < -BORDA + r || x > FIM - r || Math.abs(z) > BORDA - r) return true;
+  for (let i = Math.floor((x - r) / 20); i <= Math.floor((x + r) / 20); i++)
+    for (let j = Math.floor((z - r) / 20); j <= Math.floor((z + r) / 20); j++)
+      for (const s of grade.get(i + ',' + j) || [])
+        if (x > s.x1 - r && x < s.x2 + r && z > s.z1 - r && z < s.z2 + r) return true;
+  return false;
+}
+
+// ===== CIDADE =====
+plano(BORDA * 2, BORDA * 2, matTex(texAsfalto, { roughness: 0.88, bumpMap: texAsfalto, bumpScale: 0.5 }), 0, 0, 0);
+const matFaixa = mat(0xf2c230), matBranco = mat(0xeeeeee);
+const geoFaixaZ = new THREE.BoxGeometry(0.22, 0.02, 3), geoFaixaX = new THREE.BoxGeometry(3, 0.02, 0.22);
+for (let i = 0; i <= QUADRAS; i++) {
+  const c = -C + i * TAMANHO;
+  for (let d = -C + 10; d < C; d += 6) {
+    if (((d + C) % TAMANHO) < 9 || ((d + C) % TAMANHO) > TAMANHO - 9) continue;
+    malha(geoFaixaZ, matFaixa, c, 0.02, d, cena, false);
+    malha(geoFaixaX, matFaixa, d, 0.02, c, cena, false);
+  }
+  // faixas de pedestre
+  for (let j = 0; j < QUADRAS; j++) for (let k = -4; k <= 4; k += 2) {
+    const q = -C + j * TAMANHO + RUA / 2 + 1.5;
+    caixa(0.9, 0.02, 2.4, matBranco, c + k, 0.025, q, cena, false);
+  }
+}
+
+function predio(x, z, l, p, a) {
+  const geo = new THREE.BoxGeometry(l, a, p);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    const largura = i < 8 ? p : l;
+    uv.setXY(i, uv.getX(i) * Math.round(largura / 4), uv.getY(i) * Math.round(a / 3.5));
+  }
+  const m = escolher(matFachadas);
+  const b = new THREE.Mesh(geo, [m, m, matTelhado, matTelhado, m, m]);
+  b.position.set(x, a / 2 + 0.2, z); b.castShadow = b.receiveShadow = true; cena.add(b);
+  caixa(l + 0.4, 0.5, p + 0.4, matTelhado, x, a + 0.3, z);
+  caixa(2, 1.2, 2, 0x999999, x + sortear(-1, 1), a + 1, z + sortear(-1, 1));
+  solido(x, z, l, p, a);
+}
+
+const geoTronco = new THREE.CylinderGeometry(0.25, 0.4, 2.8, 7), geoCopa = new THREE.IcosahedronGeometry(1.8, 1);
+const matTronco = matTex(texMadeira), matCopas = [0x3f7d2c, 0x55912f, 0x2f6b35].map(c => mat(c, { flatShading: true }));
+function arvore(x, z) {
+  const y = altura(x, z), e = sortear(0.8, 1.4);
+  malha(geoTronco, matTronco, x, y + 1.4, z);
+  for (const [dx, dy, s] of [[0, 3.6, 1], [0.8, 2.9, 0.65], [-0.7, 3.1, 0.7]])
+    malha(geoCopa, escolher(matCopas), x + dx, y + dy, z, cena, s === 1).scale.setScalar(s * e);
+  solido(x, z, 0.8, 0.8);
+}
+
+const geoPoste = new THREE.CylinderGeometry(0.12, 0.18, 6, 6);
+const matPoste = mat(0x2b2f33, { metalness: 0.6 }), matLuz = mat(0xfff2c0, { emissive: 0xffdd88 });
+const matCalc = matTex(texCalcada), matPraca = matTex(texGrama.clone());
+matPraca.map.repeat.set(6, 6);
+
+for (let i = 0; i < QUADRAS; i++) for (let j = 0; j < QUADRAS; j++) {
+  const cx = -C + i * TAMANHO + TAMANHO / 2, cz = -C + j * TAMANHO + TAMANHO / 2;
+  const lado = TAMANHO - RUA;
+  const praca = (i + j * 3) % 7 === 0;
+  caixa(lado, 0.2, lado, matCalc, cx, 0, cz, cena, false);
+  if (praca) {
+    plano(lado - 4, lado - 4, matPraca, cx, 0.12, cz);
+    for (let k = 0; k < 7; k++) arvore(cx + sortear(-11, 11), cz + sortear(-11, 11));
+  } else {
+    // prédios mais altos no centro
+    const centro = 1 - Math.hypot(cx, cz) / (C * 1.4);
+    for (const dx of [-6, 6]) for (const dz of [-6, 6])
+      predio(cx + dx, cz + dz, sortear(8, 10), sortear(8, 10), sortear(6, 12) + Math.max(0, centro) ** 2 * sortear(10, 45));
+  }
+  const px = cx - lado / 2 + 0.7, pz = cz - lado / 2 + 0.7;
+  malha(geoPoste, matPoste, px, 3, pz);
+  caixa(0.8, 0.25, 0.8, matLuz, px, 6.1, pz, cena, false);
+  solido(px, pz, 0.4, 0.4);
+}
+
+// ===== ZONA RURAL =====
+const segX = 260, segZ = 130;
+const geoChao = new THREE.PlaneGeometry(LARG_RURAL, BORDA * 2, segX, segZ);
+geoChao.rotateX(-Math.PI / 2);
+geoChao.translate(BORDA + LARG_RURAL / 2, 0, 0);
+const pos = geoChao.attributes.position;
+for (let i = 0; i < pos.count; i++) pos.setY(i, altura(pos.getX(i), pos.getZ(i)));
+geoChao.computeVertexNormals();
+texGrama.repeat.set(60, 45);
+malha(geoChao, matTex(texGrama, { roughness: 1 }), 0, 0, 0, cena, false);
+plano(LARG_RURAL, 10, matTex(texTerra), BORDA + LARG_RURAL / 2, 0.06, 0);
+const estradaNS = plano(BORDA * 2, 10, matTex(texTerra), XR, 0.07, 0);
+estradaNS.rotation.z = Math.PI / 2;
+plano(BORDA * 2, 10, estradaNS.material, XR2, 0.08, 0).rotation.z = Math.PI / 2;
+for (let i = 0; i < 26; i++) { // montanhas no horizonte
+  const a = i / 26 * Math.PI * 2, h = sortear(60, 140);
+  malha(new THREE.ConeGeometry(h * 1.3, h, 7), mat(0x6d7f8c, { flatShading: true }), (FIM - BORDA) / 2 + Math.cos(a) * 780, h / 2 - 5, Math.sin(a) * 560, cena, false);
+}
+
+function casa(x, z, l, p, corParede, corTelhado) {
+  const y = altura(x, z);
+  caixa(l, 5, p, mat(corParede, { map: texMadeira }), x, y + 2, z);
+  const t = malha(new THREE.ConeGeometry(0.76, 1, 4), mat(corTelhado, { flatShading: true }), x, y + 6.2, z);
+  t.geometry.rotateY(Math.PI / 4);
+  t.scale.set(l * 1.1, 3.4, p * 1.1);
+  caixa(1.6, 2.8, 0.15, 0x4a2e14, x, y + 1.4, z + p / 2 + 0.05);
+  for (const dx of [-l / 3.2, l / 3.2]) caixa(1.4, 1.3, 0.15, mat(0x9fd0f0, { roughness: 0.2 }), x + dx, y + 2.4, z + p / 2 + 0.05);
+  solido(x, z, l, p);
+}
+const fazendas = [[BORDA + 80, -60], [BORDA + 170, 70], [BORDA + 340, -90], [BORDA + 420, 100], [BORDA + 90, 130], [BORDA + 540, -140], [BORDA + 720, 80], [BORDA + 830, -70], [BORDA + 380, 160]];
+const matCerca = matTex(texMadeira), matFeno = mat(0xd9b64a);
+for (const [fx, fz] of fazendas) {
+  casa(fx, fz, 12, 9, 0xfff3dd, 0xa8432f);
+  casa(fx + 18, fz - 4, 10, 14, 0xc0503a, 0x444444);
+  const silo = malha(new THREE.CylinderGeometry(3, 3, 12, 16), mat(0xbfc5c9, { metalness: 0.5, roughness: 0.4 }), fx + 30, altura(fx + 30, fz) + 5.5, fz);
+  malha(new THREE.SphereGeometry(3, 16, 8, 0, 7, 0, Math.PI / 2), matPoste, 0, 6, 0, silo);
+  solido(fx + 30, fz, 5.5, 5.5);
+  // plantação que acompanha o relevo, com cerca
+  const g = new THREE.PlaneGeometry(36, 30, 24, 20); g.rotateX(-Math.PI / 2); g.translate(fx + 5, 0, fz + 30);
+  const v = g.attributes.position;
+  for (let i = 0; i < v.count; i++) v.setY(i, altura(v.getX(i), v.getZ(i)) + 0.15);
+  g.computeVertexNormals();
+  malha(g, matTex(texPlantacao), 0, 0, 0, cena, false);
+  for (let d = -18; d <= 18; d += 3) {
+    const x = fx + 5 + d, z = fz + 46;
+    caixa(0.25, 1.4, 0.25, matCerca, x, altura(x, z) + 0.7, z);
+    caixa(3, 0.15, 0.12, matCerca, x, altura(x, z) + 1, z);
+    solido(x, z, 3, 0.4);
+  }
+}
+for (let n = 0; n < 750; n++) {
+  const x = sortear(BORDA + 15, FIM - 5), z = sortear(-BORDA + 5, BORDA - 5);
+  if (Math.abs(z) < 12 || Math.abs(x - XR) < 12 || Math.abs(x - XR2) < 12) continue;
+  if (fazendas.some(([a, b]) => x > a - 15 && x < a + 40 && z > b - 15 && z < b + 52)) continue;
+  arvore(x, z);
+}
+
+// ===== PERSONAGEM MODELADO =====
+const texJeans = textura(128, (g, t) => ruido(g, t, '#34548a', ['#2b4775', '#4667a0', '#5a79ad'], 2500, 2), 2, 2);
+function texCamisa(cor, estampa) {
+  return textura(256, (g, t) => {
+    ruido(g, t, cor, ['rgba(0,0,0,.1)', 'rgba(255,255,255,.1)'], 4000, 2);
+    if (estampa) { g.fillStyle = '#fff'; g.font = 'bold 44px Arial'; g.textAlign = 'center'; g.fillText(estampa, t * 0.25, t * 0.5); g.fillText(estampa, t * 0.75, t * 0.5); }
+  });
+}
+const peles = [0xf0c4a0, 0xd9a47c, 0xa9714b, 0x7a4b2e];
+function criarPessoa(camisa, calca, pele, cabelo) {
+  const g = new THREE.Group();
+  const corpo = new THREE.Group(); g.add(corpo);
+  const mPele = mat(pele, { roughness: 0.7 }), mCabelo = mat(cabelo, { roughness: 1 }), mTenis = mat(0xf4f4f4);
+  const capsula = (r, c, m, x, y, z, pai) => malha(new THREE.CapsuleGeometry(r, c, 4, 12), m, x, y, z, pai);
+  const bola = (r, m, x, y, z, pai) => malha(new THREE.SphereGeometry(r, 16, 12), m, x, y, z, pai);
+  const tronco = capsula(0.31, 0.42, camisa, 0, 1.42, 0, corpo); tronco.scale.set(1.15, 1, 0.72);
+  capsula(0.27, 0.08, calca, 0, 1.02, 0, corpo).scale.set(1.1, 1, 0.75);
+  caixa(0.64, 0.09, 0.42, 0x2a1c10, 0, 1.12, 0, corpo);
+  capsula(0.09, 0.1, mPele, 0, 1.92, 0, corpo);
+  const cabeca = bola(0.25, mPele, 0, 2.18, 0, corpo); cabeca.scale.set(0.95, 1.1, 1);
+  const topo = malha(new THREE.SphereGeometry(0.27, 16, 10, 0, 7, 0, Math.PI * 0.52), mCabelo, 0, 2.22, -0.02, corpo); topo.rotation.x = -0.3;
+  for (const s of [-1, 1]) {
+    bola(0.045, matBranco, s * 0.085, 2.21, 0.215, corpo);
+    bola(0.024, matPoste, s * 0.085, 2.21, 0.255, corpo);
+    caixa(0.1, 0.025, 0.03, mCabelo, s * 0.087, 2.28, 0.235, corpo);
+    bola(0.055, mPele, s * 0.245, 2.17, 0, corpo);
+  }
+  bola(0.043, mPele, 0, 2.13, 0.25, corpo);
+  caixa(0.12, 0.025, 0.02, 0x8a3b36, 0, 2.04, 0.232, corpo);
+  // membros com articulação (joelho e cotovelo)
+  function membro(x, y, comp, r, mCima, mBaixo, ponta) {
+    const a = new THREE.Group(); a.position.set(x, y, 0); corpo.add(a);
+    capsula(r, comp - r, mCima, 0, -comp / 2, 0, a);
+    const b = new THREE.Group(); b.position.y = -comp; a.add(b);
+    capsula(r * 0.82, comp - r, mBaixo, 0, -comp / 2, 0, b);
+    ponta(b, -comp);
+    return [a, b];
+  }
+  const pe = (b, y) => { caixa(0.22, 0.14, 0.4, mTenis, 0, y - 0.01, 0.08, b); caixa(0.23, 0.05, 0.41, 0xcc2222, 0, y - 0.07, 0.08, b); };
+  const mao = (b, y) => bola(0.085, mPele, 0, y, 0, b);
+  g.pernas = [-1, 1].map(s => membro(s * 0.17, 1.03, 0.47, 0.14, calca, calca, pe));
+  g.bracos = [-1, 1].map(s => membro(s * 0.45, 1.69, 0.37, 0.105, camisa, mPele, mao));
+  g.corpo = corpo;
+  cena.add(g);
+  return g;
+}
+function variar(p, tipo, cabelo, saia) {
+  const mc = mat(cabelo);
+  if (tipo === 'mulher' || tipo === 'idosa') {
+    malha(new THREE.ConeGeometry(0.46, 0.7, 14, 1, true), mat(saia, { side: THREE.DoubleSide }), 0, 0.82, 0, p.corpo);
+    if (tipo === 'mulher') malha(new THREE.CapsuleGeometry(0.19, 0.42, 4, 10), mc, 0, 1.99, -0.17, p.corpo);
+    else malha(new THREE.SphereGeometry(0.14, 10, 8), mc, 0, 2.34, -0.24, p.corpo);
+    p.scale.set(0.9, 0.96, 0.9);
+  } else p.scale.set(sortear(0.92, 1.2), sortear(0.94, 1.08), sortear(0.92, 1.2));
+  if (tipo === 'idoso' || tipo === 'idosa') {
+    p.curva = 0.28;
+    caixa(0.07, 1.05, 0.07, matTronco, -0.62, 0.53, 0.25, p);
+    caixa(0.3, 0.05, 0.05, matPoste, 0, 2.22, 0.27, p.corpo);
+  }
+}
+function sentar(p, moto) {
+  p.pernas.forEach(([a, b]) => { a.rotation.x = -1.35; b.rotation.x = 1.4; });
+  p.bracos.forEach(([a, b], i) => { a.rotation.x = -0.95; a.rotation.z = (i ? 1 : -1) * 0.05; b.rotation.x = -0.35; });
+  p.corpo.rotation.x = moto ? 0.35 : 0.05; p.corpo.position.y = 0;
+}
+function animar(p, fase, f, noAr) {
+  p.pernas.forEach(([a, b], i) => {
+    const s = Math.sin(fase + i * Math.PI);
+    a.rotation.x = noAr ? -0.5 + i * 0.7 : -s * f;
+    b.rotation.x = noAr ? 0.9 : Math.max(0, Math.cos(fase + i * Math.PI)) * f * 1.5;
+  });
+  p.bracos.forEach(([a, b], i) => {
+    a.rotation.x = noAr ? -0.8 : Math.sin(fase + i * Math.PI) * f * 0.9;
+    a.rotation.z = (i ? 1 : -1) * (noAr ? 0.6 : 0.07);
+    b.rotation.x = -0.2 - f * 0.8;
+  });
+  p.corpo.rotation.x = f * 0.14 + (p.curva || 0);
+  p.corpo.position.y = Math.abs(Math.cos(fase)) * f * 0.07;
+}
+
+const matJeans = matTex(texJeans);
+const jogador = criarPessoa(matTex(texCamisa('#c62828', 'BR 10')), matJeans, peles[1], 0x1d120a);
+const meio = -C + TAMANHO * 4;
+jogador.position.set(meio, 0, meio + 4);
+const fis = { vx: 0, vy: 0, vz: 0, passo: 0, noChao: true };
+
+// ===== VEÍCULOS =====
+const geoRoda = new THREE.CylinderGeometry(0.48, 0.48, 0.38, 18); geoRoda.rotateZ(Math.PI / 2);
+const geoAro = new THREE.CylinderGeometry(0.26, 0.26, 0.4, 10); geoAro.rotateZ(Math.PI / 2);
+const matPneu = mat(0x141414, { roughness: 1 }), matAro = mat(0xd0d4d8, { metalness: 0.8, roughness: 0.3 });
+const matVidro = mat(0x14222e, { metalness: 0.7, roughness: 0.12 });
+const matFarol = mat(0xffffdd, { emissive: 0xaaaa66 }), matLanterna = mat(0xff2222, { emissive: 0x881111 });
+const coresCarro = [0xd32f2f, 0x1565c0, 0xf9a825, 0x222222, 0xeeeeee, 0x2e7d32, 0x7b1fa2, 0xef6c00];
+const TIPOS = {
+  sedan:     { nome: 'Sedã', motor: 15, vmax: 40, grip: 7, massa: 1.4, meio: 1.55, raio: 1.15 },
+  esportivo: { nome: 'Esportivo', motor: 23, vmax: 56, grip: 9, massa: 1.2, meio: 1.55, raio: 1.15 },
+  picape:    { nome: 'Picape', motor: 14, vmax: 36, grip: 6, massa: 1.9, meio: 1.7, raio: 1.2 },
+  van:       { nome: 'Van', motor: 11, vmax: 31, grip: 5.5, massa: 2.2, meio: 1.7, raio: 1.2 },
+  caminhao:  { nome: 'Caminhão', motor: 8, vmax: 26, grip: 5, massa: 5, meio: 2.9, raio: 1.35 },
+  onibus:    { nome: 'Ônibus', motor: 8, vmax: 25, grip: 5, massa: 5.5, meio: 3.5, raio: 1.35 },
+  trator:    { nome: 'Trator', motor: 9, vmax: 13, grip: 9, massa: 3, meio: 1.3, raio: 1.2, aberto: 1.25 },
+  moto:      { nome: 'Moto', motor: 24, vmax: 50, grip: 8, massa: 0.35, meio: 0.8, raio: 0.5, aberto: 0.35 }
+};
+
+// peça subdividida, que pode ser amassada
+function lataria(c, l, a, p, m, y, z, forma) {
+  const g = new THREE.BoxGeometry(l, a, p, 6, 3, 12), v = g.attributes.position;
+  if (forma) for (let i = 0; i < v.count; i++) {
+    const [x, yy, zz] = forma(v.getX(i), v.getY(i), v.getZ(i), a, p);
+    v.setXYZ(i, x, yy, zz);
+  }
+  g.computeVertexNormals();
+  const peca = malha(g, m, 0, y, z, c.chassi);
+  c.pecas.push({ peca, orig: Array.from(v.array || []) });
+  return peca;
+}
+const afinar = (x, y, z, a, p) => [x * (y > 0 ? 0.86 : 1), y, y > 0 ? z * 0.64 : z];
+const capo = (x, y, z, a, p) => [x, y > 0 && Math.abs(z) > p * 0.38 ? y - 0.18 : y, z];
+
+function criarRoda(c, x, y, z, esc, frente, larg = 1) {
+  const e = new THREE.Group(); e.position.set(x, y, z); c.add(e);
+  const giro = new THREE.Group(); e.add(giro);
+  malha(geoRoda, matPneu, 0, 0, 0, giro); malha(geoAro, matAro, 0, 0, 0, giro);
+  caixa(0.42, 0.08, 0.5, matPneu, 0, 0, 0, giro);
+  e.scale.set(larg, esc, esc);
+  c.rodas.push({ eixo: e, giro, frente, r: 0.48 * esc });
+}
+
+function criarCarro(cor, x, z, ang, tipo = 'sedan') {
+  const g = new THREE.Group(), T = TIPOS[tipo];
+  g.chassi = new THREE.Group(); g.add(g.chassi);
+  g.pecas = []; g.rodas = []; g.soltas = [];
+  const pint = mat(cor, { metalness: 0.55, roughness: 0.28 });
+  const luzes = (zf, zt, y) => { for (const dx of [-0.65, 0.65]) { caixa(0.45, 0.2, 0.1, matFarol, dx, y, zf, g.chassi); caixa(0.45, 0.2, 0.1, matLanterna, dx, y, zt, g.chassi); } };
+  const choque = (zz, y, l = 2.15) => g.soltas.push(caixa(l, 0.25, 0.25, matPneu, 0, y, zz, g.chassi));
+  const rodas = (dx, zf, zt, esc = 1) => { for (const s of [-1, 1]) { criarRoda(g, s * dx, 0.48 * esc, zf, esc, true); criarRoda(g, s * dx, 0.48 * esc, zt, esc, false); } };
+  if (tipo === 'sedan' || tipo === 'esportivo') {
+    const sp = tipo === 'esportivo';
+    lataria(g, 2.1, sp ? 0.6 : 0.72, 4.5, pint, sp ? 0.75 : 0.82, 0, capo);
+    lataria(g, 1.9, sp ? 0.5 : 0.7, sp ? 2.1 : 2.6, matVidro, sp ? 1.28 : 1.53, -0.35, afinar);
+    lataria(g, 1.6, 0.08, sp ? 1.3 : 1.65, pint, sp ? 1.56 : 1.92, -0.35);
+    if (sp) caixa(2, 0.08, 0.45, pint, 0, 1.35, -2.05, g.chassi);
+    luzes(2.28, -2.28, 0.85); choque(2.35, 0.55); choque(-2.35, 0.55); rodas(1.07, 1.45, -1.45);
+  } else if (tipo === 'picape') {
+    lataria(g, 2.2, 0.7, 5, pint, 1, 0, capo);
+    lataria(g, 2.05, 0.9, 1.7, matVidro, 1.8, 0.35, afinar);
+    lataria(g, 1.8, 0.1, 1.15, pint, 2.3, 0.35);
+    for (const dx of [-1.05, 1.05]) lataria(g, 0.12, 0.45, 1.9, pint, 1.57, -1.5);
+    luzes(2.55, -2.55, 1.05); choque(2.6, 0.75, 2.25); choque(-2.6, 0.75, 2.25); rodas(1.12, 1.65, -1.6, 1.15);
+  } else if (tipo === 'van') {
+    lataria(g, 2.2, 1.8, 4.8, pint, 1.5, -0.1, capo);
+    caixa(2.26, 0.65, 1.2, matVidro, 0, 1.85, 1.45, g.chassi);
+    luzes(2.35, -2.55, 1); choque(2.4, 0.65, 2.25); rodas(1.1, 1.6, -1.6);
+  } else if (tipo === 'caminhao') {
+    lataria(g, 2.5, 2.1, 2, pint, 1.9, 2.1);
+    caixa(2.56, 0.8, 1.2, matVidro, 0, 2.4, 2.55, g.chassi);
+    lataria(g, 2.6, 2.6, 4.6, mat(0xdddddd, { map: texTijolo }), 2.25, -1.35);
+    caixa(2.2, 0.35, 6.8, matPneu, 0, 0.85, -0.2, g.chassi);
+    luzes(3.15, -3.7, 1.2); choque(3.2, 0.85, 2.5); rodas(1.25, 2.3, -2.5, 1.25);
+    for (const s of [-1.25, 1.25]) criarRoda(g, s, 0.6, -1.1, 1.25, false);
+  } else if (tipo === 'onibus') {
+    lataria(g, 2.5, 2.4, 8.4, pint, 1.95, 0);
+    caixa(2.56, 0.85, 7.4, matVidro, 0, 2.4, 0, g.chassi);
+    caixa(2.2, 0.85, 0.1, matVidro, 0, 2.4, 4.22, g.chassi);
+    luzes(4.25, -4.25, 1.2); choque(4.3, 0.85, 2.5); rodas(1.25, 2.8, -2.8, 1.2);
+  } else if (tipo === 'trator') {
+    lataria(g, 1.1, 0.8, 1.9, pint, 1.35, 0.85);
+    lataria(g, 1.9, 0.35, 1.5, pint, 1.05, -0.6);
+    caixa(0.7, 0.8, 0.15, matPneu, 0, 1.9, -1.2, g.chassi);
+    caixa(0.15, 1.3, 0.15, matPneu, 0.35, 2.3, 1.2, g.chassi);
+    caixa(0.7, 0.08, 0.08, matPneu, 0, 2.05, 0.15, g.chassi);
+    for (const s of [-1, 1]) { criarRoda(g, s * 0.85, 0.55, 1.35, 1.15, true); criarRoda(g, s * 1.2, 0.95, -0.8, 2, false, 1.5); }
+  } else {
+    criarRoda(g, 0, 0.48, 0.85, 1, true, 0.5); criarRoda(g, 0, 0.48, -0.8, 1, false, 0.65);
+    lataria(g, 0.42, 0.42, 0.85, pint, 1.05, 0.15);
+    caixa(0.34, 0.16, 0.8, matPneu, 0, 1.08, -0.55, g.chassi);
+    caixa(0.34, 0.35, 0.7, matAro, 0, 0.65, 0, g.chassi);
+    caixa(0.95, 0.07, 0.07, matPneu, 0, 1.45, 0.65, g.chassi);
+    caixa(0.09, 0.95, 0.09, matAro, 0, 0.95, 0.76, g.chassi).rotation.x = -0.3;
+    caixa(0.3, 0.2, 0.15, matFarol, 0, 1.28, 0.8, g.chassi);
+  }
+  g.position.set(x, altura(x, z), z);
+  g.rotation.order = 'YXZ';
+  Object.assign(g, { tipo, T, ang, vx: 0, vz: 0, vy: 0, vida: 100, noChao: true, volante: 0, solto: 0, rol: 0, rolV: 0, arf: 0, arfV: 0, torto: 0, tBatida: 0 });
+  g.rotation.y = ang;
+  cena.add(g);
+  return g;
+}
+
+// ===== DEFORMAÇÃO (estilo BeamNG simplificado) =====
+function amassar(c, wx, wz, forca) {
+  const dx = wx - c.position.x, dz = wz - c.position.z, sx = Math.sin(c.ang), sz = Math.cos(c.ang);
+  const ix = dx * sz - dz * sx, iz = dx * sx + dz * sz;
+  const raio = 1.2 + forca * 0.035, fundo = Math.min(0.5, forca * 0.016);
+  for (const { peca, orig } of c.pecas) {
+    const v = peca.geometry.attributes.position;
+    for (let i = 0; i < v.count; i++) {
+      let x = v.getX(i), y = v.getY(i), z = v.getZ(i) + peca.position.z;
+      const d = Math.hypot(x - ix, z - iz);
+      if (d >= raio) continue;
+      const k = (1 - d / raio) * fundo, n = Math.sin(x * 37 + y * 91 + z * 53), len = Math.hypot(ix, iz) || 1;
+      x += -ix / len * k * (1 + n * 0.5); z += -iz / len * k * (1 + n * 0.5); y += n * k * 0.5;
+      const o = i * 3, lim = (val, base) => orig.length ? limitar(val, base - 0.65, base + 0.65) : val;
+      v.setXYZ(i, lim(x, orig[o]), lim(y, orig[o + 1]), lim(z - peca.position.z, orig[o + 2]));
+    }
+    v.needsUpdate = true;
+    peca.geometry.computeVertexNormals();
+  }
+  if (forca > 14) {
+    c.torto = limitar(c.torto + sortear(-0.12, 0.12), -0.3, 0.3);
+    const p = c.soltas.find(m => m.visible && m.position.z * iz > 0);
+    if (p) { // o para-choque se solta
+      p.visible = false;
+      const solta = malha(p.geometry, matPneu, wx, c.position.y + 1, wz);
+      objeto(solta); solta.base = 0.15; lancar(solta, c, 0.5);
+    }
+  }
+}
+function consertar(c) {
+  for (const { peca, orig } of c.pecas) {
+    const v = peca.geometry.attributes.position;
+    if (orig.length) for (let i = 0; i < v.count; i++) v.setXYZ(i, orig[i * 3], orig[i * 3 + 1], orig[i * 3 + 2]);
+    v.needsUpdate = true; peca.geometry.computeVertexNormals();
+  }
+  c.soltas.forEach(m => m.visible = true);
+  c.vida = 100; c.torto = c.vx = c.vz = c.vy = 0;
+}
+function impacto(c, wx, wz, forca) {
+  if (forca < 6 || c.tBatida > 0) return;
+  c.tBatida = 0.35;
+  c.vida = Math.max(0, c.vida - (forca - 6) * 1.5 / Math.sqrt(c.T.massa));
+  amassar(c, wx, wz, forca);
+  for (let i = 0; i < 4; i++) soltarFumaca(wx, c.position.y + 1, wz);
+  if (c === carroAtual) {
+    if (forca > (c.tipo === 'moto' ? 11 : c.T.aberto ? 9 : 23)) ejetar(c, forca);
+    else if (forca > 12) ferir((forca - 12) * 0.8);
+  }
+}
+
+const carros = [criarCarro(0xd32f2f, meio + 3.2, meio + 6, 0, 'esportivo'), criarCarro(0x111111, meio - 3.5, meio + 9, 0, 'moto')];
+const urbanos = ['sedan', 'sedan', 'sedan', 'esportivo', 'picape', 'van', 'moto', 'moto'];
+for (let i = 0; i < 28; i++) {
+  const rx = -C + Math.floor(sortear(1, QUADRAS)) * TAMANHO;
+  const rz = -C + Math.floor(sortear(0, QUADRAS)) * TAMANHO + sortear(12, 30);
+  carros.push(criarCarro(escolher(coresCarro), rx + 4.8, rz, 0, escolher(urbanos)));
+}
+for (const [fx, fz] of fazendas) {
+  carros.push(criarCarro(escolher([0x2e7d32, 0xd32f2f, 0x1565c0]), fx - 11, fz + 4, 0, 'trator'));
+  carros.push(criarCarro(escolher(coresCarro), fx - 15, fz - 6, 0, escolher(['picape', 'moto', 'caminhao'])));
+}
+
+const transito = [];
+for (let i = 0; i < NUM_TRANSITO; i++) {
+  const a = i % (QUADRAS - 1), b = (i * 3) % (QUADRAS - 2);
+  const x1 = -C + a * TAMANHO + 3, x2 = -C + (a + 1) * TAMANHO - 3;
+  const z1 = -C + b * TAMANHO + 3, z2 = -C + (b + 2) * TAMANHO - 3;
+  const c = criarCarro(escolher(coresCarro), x1, (z1 + z2) / 2, 0, escolher(['sedan', 'sedan', 'esportivo', 'picape', 'van', 'moto', 'onibus', 'caminhao']));
+  c.rota = [[x1, z1], [x1, z2], [x2, z2], [x2, z1]];
+  c.alvo = 1;
+  transito.push(c);
+}
+const todosCarros = [...carros, ...transito];
+
+// ===== CAIXOTES E CONES (objetos com física) =====
+const objetos = [];
+const geoCone = new THREE.ConeGeometry(0.35, 0.9, 10), matCone = mat(0xff6a00);
+function objeto(m) { Object.assign(m, { vx: 0, vy: 0, vz: 0, base: m.position.y - altura(m.position.x, m.position.z) }); objetos.push(m); }
+for (let i = 0; i < 30; i++) objeto(malha(geoCone, matCone, -C + Math.floor(sortear(1, QUADRAS)) * TAMANHO + sortear(-3, 3), 0.45, sortear(-C, C)));
+const geoCaixote = new THREE.BoxGeometry(1, 1, 1);
+for (let i = 0; i < 40; i++) {
+  const x = BORDA + sortear(20, 800), z = sortear(-4, 4);
+  objeto(malha(geoCaixote, matCerca, x, altura(x, z) + 0.5, z));
+}
+const geoFeno = new THREE.CylinderGeometry(0.9, 0.9, 1.3, 14); geoFeno.rotateZ(Math.PI / 2);
+for (const [fx, fz] of fazendas) for (let i = 0; i < 6; i++) {
+  const x = fx - 10 + sortear(-6, 6), z = fz + 20 + sortear(-8, 8);
+  objeto(malha(geoFeno, matFeno, x, altura(x, z) + 0.9, z));
+}
+
+// ===== PEDESTRES =====
+const pedestres = [];
+const camisas = ['#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#eeeeee', '#fb8c00', '#ec407a'].map(c => matTex(texCamisa(c)));
+const calcas = [matJeans, mat(0x333333), mat(0x8d7b5a)];
+for (let i = 0; i < NUM_PEDESTRES; i++) {
+  const tipo = ['homem', 'mulher', 'homem', 'mulher', 'idoso', 'idosa'][i % 6], velho = tipo.startsWith('idos');
+  const cabelo = velho ? 0xdddddd : escolher([0x111111, 0x4a2c17, 0xc9a24a, 0x8a2f12]);
+  const p = criarPessoa(escolher(camisas), escolher(calcas), escolher(peles), cabelo);
+  variar(p, tipo, cabelo, escolher([0xad1457, 0x283593, 0x00695c, 0x4e342e]));
+  const cx = -C + Math.floor(sortear(0, QUADRAS)) * TAMANHO + TAMANHO / 2;
+  const cz = -C + Math.floor(sortear(0, QUADRAS)) * TAMANHO + TAMANHO / 2;
+  const r = (TAMANHO - RUA) / 2 - 1.3;
+  p.rota = [[cx - r, cz - r], [cx - r, cz + r], [cx + r, cz + r], [cx + r, cz - r]];
+  p.alvo = Math.floor(sortear(0, 4));
+  const ant = p.rota[(p.alvo + 3) % 4];
+  p.position.set(ant[0], 0, ant[1]);
+  Object.assign(p, { vel: velho ? 1 : 2, bravo: tipo === 'homem' && Math.random() < 0.5 });
+  pedestres.push(p);
+}
+
+// ===== ANIMAIS =====
+const ANIMAIS = { // cor, comprimento, altura do corpo, largura, pernas, velocidade
+  vaca: [0xf2efe8, 1.9, 0.9, 0.85, 0.75, 1], cavalo: [0x6d4023, 1.7, 0.75, 0.6, 1.05, 2],
+  porco: [0xe89aa0, 1.1, 0.65, 0.65, 0.35, 1], ovelha: [0xe8e4d8, 1.1, 0.75, 0.75, 0.45, 1.2],
+  cachorro: [0xb98545, 0.8, 0.35, 0.32, 0.4, 2.5], galinha: [0xffffff, 0.4, 0.3, 0.3, 0.22, 1]
+};
+const texVaca = textura(128, (g, t) => { ruido(g, t, '#f2efe8', ['#ddd'], 300); g.fillStyle = '#222'; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(sortear(0, t), sortear(0, t), sortear(8, 22), sortear(6, 18), sortear(0, 3), 0, 7); g.fill(); } });
+function criarAnimal(tipo, x, z) {
+  const [cor, c, a, l, perna, vel] = ANIMAIS[tipo], g = new THREE.Group(), corpo = new THREE.Group(); g.add(corpo);
+  const m = tipo === 'vaca' ? matTex(texVaca) : mat(cor, { roughness: 1 });
+  const t = malha(new THREE.SphereGeometry(0.5, 16, 12), m, 0, perna + a / 2, 0, corpo); t.scale.set(l * 1.15, a * 1.1, c);
+  const cab = caixa(l * 0.5, a * 0.55, a * 0.65, m, 0, perna + a, c * 0.58, corpo);
+  caixa(l * 0.35, a * 0.25, a * 0.25, tipo === 'galinha' ? 0xf5a000 : 0x5a4038, 0, -a * 0.1, a * 0.4, cab);
+  for (const s of [-1, 1]) { caixa(0.06, 0.06, 0.04, 0x000000, s * l * 0.17, a * 0.1, a * 0.34, cab); caixa(l * 0.14, a * 0.28, 0.07, tipo === 'galinha' ? 0xdd2222 : m, s * l * 0.22, a * 0.38, 0, cab); }
+  caixa(0.08, a * 0.6, 0.08, 0x3a2a1a, 0, perna + a * 0.6, -c * 0.52, corpo);
+  g.patas = [];
+  const frentes = tipo === 'galinha' ? [0] : [-c * 0.33, c * 0.33];
+  for (const dz of frentes) for (const dx of [-l * 0.3, l * 0.3]) {
+    const q = new THREE.Group(); q.position.set(dx, perna + 0.1, dz); corpo.add(q);
+    caixa(l * 0.18, perna + 0.1, l * 0.18, tipo === 'galinha' ? 0xf5a000 : m, 0, -(perna + 0.1) / 2, 0, q);
+    g.patas.push(q);
+  }
+  cena.add(g);
+  g.position.set(x, altura(x, z), z);
+  Object.assign(g, { animal: tipo, vel, casa: [x, z], rota: [[x, z]], alvo: 0 });
+  pedestres.push(g);
+}
+for (const [fx, fz] of fazendas) for (const tipo of ['vaca', 'cavalo', 'porco', 'ovelha', 'ovelha', 'galinha', 'galinha', 'cachorro']) criarAnimal(tipo, fx + sortear(-24, -8), fz + sortear(10, 40));
+for (let i = 0; i < 6; i++) criarAnimal('cachorro', -C + i * 2 * TAMANHO + 9, sortear(-C, C) );
+for (const p of pedestres) Object.assign(p, { fase: sortear(0, 6), caido: 0, vx: 0, vy: 0, vz: 0, hp: p.animal === 'vaca' || p.animal === 'cavalo' ? 180 : 100, medo: 0, raiva: 0, soco: 0 });
+
+// ===== MOEDAS =====
+const moedas = [];
+const geoMoeda = new THREE.CylinderGeometry(0.7, 0.7, 0.15, 20); geoMoeda.rotateX(Math.PI / 2);
+const matMoeda = mat(0xffd700, { metalness: 0.7, roughness: 0.25, emissive: 0x664400 });
+for (let i = 0; i < NUM_MOEDAS; i++) {
+  let x, z;
+  if (i % 3 === 0) { x = sortear(BORDA + 10, FIM - 20); z = sortear(-3, 3); }
+  else if (i % 3 === 1) { x = -C + Math.floor(sortear(0, QUADRAS + 1)) * TAMANHO; z = sortear(-C, C); }
+  else { z = -C + Math.floor(sortear(0, QUADRAS + 1)) * TAMANHO; x = sortear(-C, C); }
+  moedas.push(malha(geoMoeda, matMoeda, x, altura(x, z) + 1.2, z));
+}
+let pegas = 0;
+const el = id => document.getElementById(id);
+el('total').textContent = NUM_MOEDAS;
+
+// ===== CONTROLES E ESTADO =====
+const teclas = {};
+let carroAtual = null, camGiro = Math.PI, camAlt = 0.25, ultimoMouse = 0;
+const eixo = (a, b, c, d) => (teclas[a] || teclas[b] ? 1 : 0) - (teclas[c] || teclas[d] ? 1 : 0);
+const J = { hp: 100, colete: 0, arma: 0, cd: 0, recarga: 0, golpe: 0, chute: false, lado: 0, caido: 0, morto: 0, dor: 0, semDano: 0 };
+let mirando = false, atirando = false, pausado = false, rodaAberta = false, rodaSel = 0, rx = 0, ry = 0, destino = null;
+
+const ARMAS = [
+  { nome: 'Punhos', icone: '👊', melee: true, dano: 14, alcance: 2, cd: 0.38, tem: true },
+  { nome: 'Taco', icone: '🏏', melee: true, dano: 34, alcance: 2.6, cd: 0.6 },
+  { nome: 'Pistola', icone: '🔫', dano: 30, cd: 0.3, pente: 12, esp: 0.006, tiros: 1, tam: 0.35 },
+  { nome: 'Submetralhadora', icone: '💥', dano: 15, cd: 0.08, pente: 30, esp: 0.025, tiros: 1, auto: true, tam: 0.55 },
+  { nome: 'Espingarda', icone: '🧨', dano: 16, cd: 0.8, pente: 6, esp: 0.06, tiros: 8, tam: 0.85 },
+  { nome: 'Fuzil', icone: '🎯', dano: 38, cd: 0.13, pente: 30, esp: 0.01, tiros: 1, auto: true, tam: 1 }
+];
+// modelos das armas na mão direita
+ARMAS.forEach((a, i) => {
+  a.mun = a.pente || 0; a.res = 0;
+  if (!i) return;
+  const g = a.modelo = new THREE.Group();
+  if (a.melee) caixa(0.11, 0.95, 0.11, matCerca, 0, -0.35, 0, g);
+  else { caixa(0.09, a.tam, 0.12, matPneu, 0, -a.tam / 2, 0, g); caixa(0.07, 0.12, 0.25, i === 4 ? matCerca : matPoste, 0, -0.05, -0.13, g); }
+  g.position.y = -0.4; g.visible = false;
+  if (a.melee) g.rotation.x = -1.2;
+  jogador.bracos[0][1].add(g);
+});
+function equipar(i) {
+  if (!ARMAS[i].tem) return;
+  J.arma = i; J.recarga = 0;
+  ARMAS.forEach((a, k) => { if (a.modelo) a.modelo.visible = k === i; });
+}
+
+// ===== ITENS ESCONDIDOS =====
+const centroQuadra = (i, j) => [-C + i * TAMANHO + TAMANHO / 2, -C + j * TAMANHO + TAMANHO / 2];
+const itens = [];
+function item(x, z, arma, cor) {
+  const g = new THREE.Group(); cena.add(g);
+  g.position.set(x, altura(x, z) + 0.9, z);
+  const m = mat(cor, { emissive: cor, emissiveIntensity: 0.5 });
+  if (arma === 'vida') { caixa(0.7, 0.22, 0.22, m, 0, 0, 0, g); caixa(0.22, 0.7, 0.22, m, 0, 0, 0, g); }
+  else if (arma === 'colete') caixa(0.6, 0.75, 0.25, m, 0, 0, 0, g);
+  else { caixa(0.9, 0.2, 0.15, m, 0, 0, 0, g); caixa(0.2, 0.4, 0.15, m, -0.25, -0.25, 0, g); }
+  itens.push({ g, arma, espera: 0, visto: false });
+}
+item(...centroQuadra(7, 0), 1, 0xcc8844);            // praça
+item(...centroQuadra(3, 4), 2, 0xdddddd);            // beco entre prédios
+item(...centroQuadra(9, 9), 3, 0x66ccff);            // beco no outro lado
+item(fazendas[1][0] + 18, fazendas[1][1] - 14, 4, 0xff8844);   // atrás do celeiro
+item(fazendas[7][0] + 30, fazendas[7][1] - 9, 5, 0xff4444);    // atrás do silo distante
+item(-C - 3, C - 2, 2, 0xdddddd);
+for (const [i, j] of [[1, 2], [8, 3], [5, 8]]) item(...centroQuadra(i, j), 'colete', 0x3388ff);
+for (const [i, j] of [[2, 7], [6, 3], [10, 6]]) item(...centroQuadra(i, j), 'vida', 0x33dd55);
+for (const [fx, fz] of fazendas) item(fx + 8, fz - 8, 'vida', 0x33dd55);
+
+const comecou = () => el('inicio').style.display === 'none';
+const travar = () => { try { render.domElement.requestPointerLock()?.catch?.(() => {}); } catch (e) {} };
+function pausar(v) {
+  pausado = v; el('pausa').style.display = v ? 'flex' : 'none';
+  for (const k in teclas) teclas[k] = false;
+  atirando = mirando = false; abrirRoda(false);
+  if (v) { vista.x = jogador.position.x; vista.z = jogador.position.z; document.exitPointerLock?.(); desenharGrande(); } else travar();
+}
+function abrirRoda(v) {
+  if (v === rodaAberta) return;
+  rodaAberta = v;
+  el('roda').style.display = v ? 'block' : 'none';
+  if (v) { rodaSel = J.arma; rx = ry = 0; desenharRoda(); } else equipar(rodaSel);
+}
+function desenharRoda() {
+  el('roda').innerHTML = ARMAS.map((a, i) => {
+    const g = i / ARMAS.length * Math.PI * 2 - Math.PI / 2;
+    return `<div class="fatia${i === rodaSel ? ' sel' : ''}${a.tem ? '' : ' sem'}" style="left:calc(50% + ${Math.cos(g) * 190}px);top:calc(50% + ${Math.sin(g) * 190}px)"><span style="font-size:28px">${a.tem ? a.icone : '❓'}</span>${a.tem ? a.nome : 'não encontrada'}${a.tem && a.pente ? ' ' + (a.mun + a.res) : ''}</div>`;
+  }).join('');
+}
+
+addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
+  if (!comecou() || e.repeat) return;
+  if (e.code === 'KeyP' || (e.code === 'Escape' && pausado)) return pausar(!pausado);
+  if (pausado) return;
+  teclas[e.code] = true;
+  if (e.code === 'KeyE') entrarOuSair();
+  if (e.code === 'KeyR') carroAtual ? consertar(carroAtual) : recarregar();
+  if (e.code === 'KeyF' && !carroAtual) golpear(true);
+  if ((e.code === 'KeyQ' || e.code === 'Tab') && !carroAtual) abrirRoda(true);
+  if (e.code.startsWith('Digit')) { const i = +e.code[5] - 1; if (ARMAS[i]) equipar(i); }
+});
+addEventListener('keyup', e => { teclas[e.code] = false; if (e.code === 'KeyQ' || e.code === 'Tab') abrirRoda(false); });
+addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; atirando = mirando = false; });
+el('inicio').addEventListener('click', () => { el('inicio').style.display = 'none'; travar(); });
+el('voltar').addEventListener('click', () => pausar(false));
+render.domElement.addEventListener('mousedown', e => {
+  if (!comecou() || pausado) return;
+  if (!document.pointerLockElement) travar();
+  if (e.button === 2) mirando = true;
+  if (e.button === 0) { atirando = true; if (!carroAtual) usarArma(); }
+});
+addEventListener('mouseup', e => { if (e.button === 2) mirando = false; if (e.button === 0) atirando = false; });
+addEventListener('contextmenu', e => e.preventDefault());
+let travado = false;
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement) travado = true;
+  else if (travado) { travado = false; if (!pausado) pausar(true); }
+});
+addEventListener('mousemove', e => {
+  if (pausado) return;
+  if (rodaAberta) {
+    if (document.pointerLockElement) { rx = limitar(rx + e.movementX, -150, 150); ry = limitar(ry + e.movementY, -150, 150); }
+    else { rx = e.clientX - innerWidth / 2; ry = e.clientY - innerHeight / 2; }
+    if (Math.hypot(rx, ry) > 30) {
+      const n = ARMAS.length, i = (Math.round((Math.atan2(ry, rx) + Math.PI / 2) / (Math.PI * 2) * n) + n) % n;
+      if (i !== rodaSel) { rodaSel = i; desenharRoda(); }
+    }
+    return;
+  }
+  if (!document.pointerLockElement) return;
+  const s = mirando ? 0.0017 : 0.003;
+  camGiro -= e.movementX * s;
+  camAlt = limitar(camAlt + e.movementY * s * 0.7, -0.5, 1.2);
+  ultimoMouse = performance.now();
+});
+
+const dist = (a, b) => Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
+const carroPerto = () => todosCarros.find(c => dist(c, jogador) < c.T.meio + 2.8);
+
+function soltarJogador(c) {
+  for (const [g, d] of [[Math.PI / 2, 2.4], [-Math.PI / 2, 2.4], [Math.PI, c.T.meio + 2.2], [0, c.T.meio + 2.2]]) {
+    const x = c.position.x + Math.sin(c.ang + g) * d, z = c.position.z + Math.cos(c.ang + g) * d;
+    if (colide(x, z, 0.5)) continue;
+    jogador.position.set(x, altura(x, z), z);
+    jogador.visible = true; jogador.rotation.set(0, c.ang, 0);
+    fis.vx = fis.vy = fis.vz = 0; carroAtual = null;
+    return true;
+  }
+  return false;
+}
+function entrarOuSair() {
+  if (J.morto || J.caido > 0) return;
+  if (carroAtual) { if (Math.hypot(carroAtual.vx, carroAtual.vz) < 8) soltarJogador(carroAtual); return; }
+  const c = carroPerto();
+  if (!c) return;
+  const i = transito.indexOf(c);
+  if (i >= 0) { transito.splice(i, 1); carros.push(c); }
+  abrirRoda(false);
+  carroAtual = c; jogador.visible = !!c.T.aberto; mirando = false;
+}
+
+// ===== VIDA E EJEÇÃO =====
+function ferir(d) {
+  if (J.morto || d <= 0) return;
+  const absorvido = Math.min(J.colete, d * 0.7);
+  J.colete -= absorvido; J.hp -= d - absorvido; J.dor = 0.7; J.semDano = 0;
+  if (J.hp <= 0) {
+    J.hp = 0; J.morto = 4; abrirRoda(false);
+    if (carroAtual) { jogador.position.copy(carroAtual.position); jogador.visible = true; carroAtual = null; }
+    el('morte').style.display = 'flex';
+  }
+}
+function ejetar(c, forca) {
+  const sx = Math.sin(c.ang), sz = Math.cos(c.ang);
+  let vx = c.vx, vz = c.vz;
+  if (Math.hypot(vx, vz) < 3) { vx = sx * forca; vz = sz * forca; }
+  const n = Math.hypot(vx, vz) || 1, v = Math.min(26, forca * 0.85);
+  let x = c.position.x, z = c.position.z;
+  if (colide(x, z, 0.45)) { x -= vx / n * 2; z -= vz / n * 2; }
+  jogador.position.set(x, c.position.y + 1.8, z);
+  jogador.visible = true; carroAtual = null;
+  fis.vx = vx / n * v; fis.vz = vz / n * v; fis.vy = 5 + forca * 0.18;
+  J.caido = 2.8;
+  ferir((forca - 7) * (c.T.aberto ? 1.7 : 1.1));
+}
+
+// ===== COMBATE =====
+const efeitos = [];
+const geoLinha = new THREE.BoxGeometry(0.025, 0.025, 1), matLinha = new THREE.MeshBasicMaterial({ color: 0xffee99 });
+function efeito(x, y, z, fx, fy, fz) {
+  const m = malha(geoLinha, matLinha, (x + fx) / 2, (y + fy) / 2, (z + fz) / 2, cena, false);
+  m.scale.z = Math.hypot(fx - x, fy - y, fz - z); m.lookAt(fx, fy, fz); m.t = 0.06; efeitos.push(m);
+}
+function machucar(p, dano, dx, dz, derruba) {
+  p.hp -= dano; p.medo = 8;
+  if (p.bravo && p.hp > 0) { p.raiva = 15; p.medo = 0; }
+  if (p.hp <= 0 || derruba) { p.caido = p.hp <= 0 ? 15 : 2.5; p.vx = dx * 6; p.vz = dz * 6; p.vy = 4; }
+  else { p.vx = p.vz = 0; if (!colide(p.position.x + dx * 0.4, p.position.z + dz * 0.4, 0.4)) { p.position.x += dx * 0.4; p.position.z += dz * 0.4; } }
+}
+const assustar = () => { for (const p of pedestres) if (dist(p, jogador) < 45 && !p.raiva) p.medo = 7; };
+function golpear(chute) {
+  if (J.cd > 0 || J.caido > 0 || J.morto) return;
+  const a = ARMAS[J.arma].melee ? ARMAS[J.arma] : ARMAS[0];
+  J.cd = chute ? 0.7 : a.cd; J.golpe = 0.3; J.chute = chute; J.lado = a.modelo ? 0 : 1 - J.lado;
+  jogador.rotation.y = camGiro;
+  const sx = Math.sin(camGiro), sz = Math.cos(camGiro);
+  for (const p of pedestres) {
+    const dx = p.position.x - jogador.position.x, dz = p.position.z - jogador.position.z, d = Math.hypot(dx, dz);
+    if (p.caido <= 0 && d < (chute ? 2.3 : a.alcance) && (dx * sx + dz * sz) / (d || 1) > 0.5) machucar(p, chute ? 25 : a.dano, sx, sz, chute || a.dano > 30);
+  }
+  for (const c of todosCarros) {
+    const x = jogador.position.x + sx * 1.8, z = jogador.position.z + sz * 1.8;
+    if (a.modelo && Math.hypot(c.position.x - x, c.position.z - z) < 2) { c.vida = Math.max(0, c.vida - 5); amassar(c, x, z, 8); }
+  }
+}
+function recarregar() {
+  const a = ARMAS[J.arma];
+  if (a.pente && !J.recarga && a.mun < a.pente && a.res > 0) J.recarga = 1.3;
+}
+function paredeEm(x, y, z) {
+  if (y < altura(x, z)) return true;
+  return (grade.get(Math.floor(x / 20) + ',' + Math.floor(z / 20)) || []).some(s => x > s.x1 && x < s.x2 && z > s.z1 && z < s.z2 && y < s.h + altura(x, z));
+}
+function usarArma() {
+  const a = ARMAS[J.arma];
+  if (carroAtual || J.morto || J.caido > 0 || rodaAberta) return;
+  if (a.melee) return golpear(false);
+  if (J.cd > 0 || J.recarga) return;
+  if (!a.mun) return recarregar();
+  a.mun--; J.cd = a.cd;
+  jogador.rotation.y = camGiro;
+  const o = mirando ? camera.position : { x: jogador.position.x, y: jogador.position.y + 1.7, z: jogador.position.z };
+  const inicio = mirando ? 3 : 0.8;
+  const bx = jogador.position.x + Math.sin(camGiro) * 0.9 - Math.cos(camGiro) * 0.45, by = jogador.position.y + 1.65, bz = jogador.position.z + Math.cos(camGiro) * 0.9 + Math.sin(camGiro) * 0.45;
+  for (let n = 0; n < a.tiros; n++) {
+    const esp = a.esp * (mirando ? 1 : 2.5);
+    const g = camGiro + sortear(-esp, esp), v = (mirando ? camAlt : 0) + sortear(-esp, esp);
+    const dx = Math.sin(g) * Math.cos(v), dy = -Math.sin(v), dz = Math.cos(g) * Math.cos(v);
+    const perto = pedestres.filter(p => p.visible && dist(p, jogador) < 120);
+    let x, y, z;
+    for (let t = inicio; t < 110; t += 0.35) {
+      x = o.x + dx * t; y = o.y + dy * t; z = o.z + dz * t;
+      if (paredeEm(x, y, z)) break;
+      const p = perto.find(p => p.caido <= 0 && Math.hypot(p.position.x - x, p.position.z - z) < (p.animal ? 0.75 : 0.5) && y > p.position.y && y < p.position.y + (p.animal ? 1.9 : 2.5));
+      if (p) { machucar(p, y > p.position.y + 2 && !p.animal ? a.dano * 2.5 : a.dano, dx, dz); break; }
+      const c = todosCarros.find(c => c !== carroAtual && Math.hypot(c.position.x - x, c.position.z - z) < 1.4 && y > c.position.y + 0.3 && y < c.position.y + 2);
+      if (c) { c.vida = Math.max(0, c.vida - a.dano * 0.25); c.vx += dx * 0.3 / c.T.massa; c.vz += dz * 0.3 / c.T.massa; soltarFumaca(x, y, z); break; }
+    }
+    efeito(bx, by, bz, x, y, z);
+  }
+  camAlt -= a.esp * 0.6 + 0.008; // coice
+  assustar();
+}
+
+// ===== FÍSICA =====
+function gravidade(o, dt) {
+  const antes = o.position.y;
+  o.vy -= GRAVIDADE * dt;
+  o.position.y += o.vy * dt;
+  const h = altura(o.position.x, o.position.z);
+  o.noChao = o.position.y <= h + 0.02;
+  if (o.position.y <= h) {
+    o.position.y = h;
+    // seguindo a subida, o carro ganha velocidade vertical e pode saltar
+    o.vy = limitar((h - antes) / dt, 0, 12);
+  }
+}
+
+const batePredio = (x, z, ang, c) => [-c.T.meio, 0, c.T.meio].some(d => colide(x + Math.sin(ang) * d, z + Math.cos(ang) * d, c.T.raio));
+
+function fisicaCarro(c, dt, acel, lado, freio, turbo) {
+  const T = c.T, sx = Math.sin(c.ang), sz = Math.cos(c.ang);
+  let frente = c.vx * sx + c.vz * sz;      // velocidade para frente
+  let lat = c.vx * sz - c.vz * sx;         // velocidade de lado (derrapagem)
+  const antes = frente;
+  const rural = c.position.x > BORDA && Math.abs(c.position.z) > 6 && Math.abs(c.position.x - XR) > 6 && Math.abs(c.position.x - XR2) > 6;
+  if (c.noChao) {
+    const motor = c.vida > 0 ? T.motor * (turbo ? 1.45 : 1) * (0.4 + 0.6 * c.vida / 100) : 0;
+    const vmax = T.vmax * (turbo ? 1.15 : 1);
+    if (acel > 0) frente += motor * dt * Math.max(0, 1 - Math.max(0, frente) / (vmax * 1.15));
+    if (acel < 0) frente -= (frente > 1 ? 22 : 8) * dt;
+    frente *= Math.exp(-(rural && c.tipo !== 'trator' ? 0.35 : 0.16) * dt);
+    if (!acel && Math.abs(frente) < 3) frente *= Math.exp(-2 * dt);
+    if (freio) frente -= Math.sign(frente) * Math.min(Math.abs(frente), 9 * dt);
+    // pneus têm um limite de aderência: acima dele o carro escorrega
+    const atrito = (freio ? 6 : rural && c.tipo !== 'trator' ? 11 : 21) * dt;
+    lat -= limitar(lat * (1 - Math.exp(-T.grip * dt)), -atrito, atrito);
+    frente -= (altura(c.position.x + sx, c.position.z + sz) - altura(c.position.x - sx, c.position.z - sz)) / 2 * 10 * dt;
+    frente = limitar(frente, -11, vmax);
+    c.volante += (lado - c.volante) * Math.min(1, (T.massa > 3 ? 2.5 : 4.5) * dt);   // direção pesada
+  }
+  let giro = 0;
+  if (c.noChao) {
+    const dir = c.volante / (1 + Math.abs(frente) / 28) + (Math.abs(frente) > 2 ? c.torto : 0);
+    giro = dir * (freio ? 2.8 : 2.2) * limitar(frente / (4 + T.meio * 3), -1, 1);
+  }
+  const ang = c.ang + giro * dt;
+  c.vx = sx * frente + sz * lat;
+  c.vz = sz * frente - sx * lat;
+  if (!batePredio(c.position.x, c.position.z, ang, c)) c.ang = ang;
+
+  // suspensão: a carroceria rola nas curvas e mergulha na freada
+  const moto = c.tipo === 'moto';
+  const alvoRol = moto ? limitar(-giro * frente * 0.028, -0.7, 0.7) : limitar(giro * frente * 0.0065 / (T.aberto ? 3 : 1), -0.16, 0.16);
+  const alvoArf = moto ? 0 : limitar(-(frente - antes) / Math.max(dt, 0.001) * 0.0045, -0.09, 0.09);
+  c.rolV += ((alvoRol - c.rol) * 45 - c.rolV * 6) * dt; c.rol += c.rolV * dt;
+  c.arfV += ((alvoArf - c.arf) * 55 - c.arfV * 6.5) * dt; c.arf += c.arfV * dt;
+  c.chassi.rotation.z = c.rol; c.chassi.rotation.x = c.arf;
+  if (moto) for (const r of c.rodas) r.eixo.rotation.z = c.rol * 0.8;
+
+  const nx = c.position.x + c.vx * dt, nz = c.position.z + c.vz * dt;
+  if (!batePredio(nx, nz, c.ang, c)) { c.position.x = nx; c.position.z = nz; }
+  else {
+    const v = Math.hypot(c.vx, c.vz) || 1, wx = c.position.x + c.vx / v * (T.meio + 0.8), wz = c.position.z + c.vz / v * (T.meio + 0.8);
+    const ax = c.vx, az = c.vz;
+    if (!batePredio(nx, c.position.z, c.ang, c)) { c.position.x = nx; c.vz *= -0.2; c.vx *= 0.88; }
+    else if (!batePredio(c.position.x, nz, c.ang, c)) { c.position.z = nz; c.vx *= -0.2; c.vz *= 0.88; }
+    else { c.vx *= -0.22; c.vz *= -0.22; }
+    const forca = Math.hypot(c.vx - ax, c.vz - az);   // quanta velocidade foi perdida
+    if (forca > 6) {
+      c.rolV += sortear(-1, 1); c.arfV += forca * 0.04;
+      const salvo = [c.vx, c.vz]; c.vx = ax; c.vz = az;
+      impacto(c, wx, wz, forca);
+      [c.vx, c.vz] = salvo;
+    }
+  }
+  const caindo = c.vy;
+  gravidade(c, dt);
+  if (c.noChao && caindo < -7) { c.arfV += 1.2; c.vida = Math.max(0, c.vida + caindo + 7); }
+  for (const r of c.rodas) {
+    r.giro.rotation.x += frente / r.r * dt;
+    if (r.frente) r.eixo.rotation.y = c.volante * 0.45;
+  }
+}
+
+function inclinar(c) {
+  const sx = Math.sin(c.ang), sz = Math.cos(c.ang), x = c.position.x, z = c.position.z;
+  const arf = Math.atan2(altura(x - sx * 1.5, z - sz * 1.5) - altura(x + sx * 1.5, z + sz * 1.5), 3);
+  const rol = Math.atan2(altura(x + sz, z - sx) - altura(x - sz, z + sx), 2);
+  c.rotation.y = c.ang;
+  c.rotation.x += (arf - c.rotation.x) * 0.2;
+  c.rotation.z += (rol - c.rotation.z) * 0.2;
+}
+
+function batidasEntreCarros() {
+  for (let i = 0; i < todosCarros.length; i++) for (let j = i + 1; j < todosCarros.length; j++) {
+    const a = todosCarros[i], b = todosCarros[j];
+    const dx = b.position.x - a.position.x, dz = b.position.z - a.position.z, d = Math.hypot(dx, dz);
+    if (d >= (a.T.meio + b.T.meio) * 0.6 + a.T.raio * 0.5 + b.T.raio * 0.5 + 0.1 || d === 0 || Math.abs(a.position.y - b.position.y) > 2) continue;
+    const nx = dx / d, nz = dz / d, sobra = ((a.T.meio + b.T.meio) * 0.6 + (a.T.raio + b.T.raio) * 0.5 + 0.1 - d) / 2;
+    for (const [c, s] of [[a, -1], [b, 1]]) {
+      const px = c.position.x + nx * sobra * s, pz = c.position.z + nz * sobra * s;
+      if (!batePredio(px, pz, c.ang, c)) { c.position.x = px; c.position.z = pz; }
+    }
+    const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+    if (rel <= 0) continue;
+    const imp = rel * 1.3 / (a.T.massa + b.T.massa), wx = a.position.x + dx / 2, wz = a.position.z + dz / 2;
+    impacto(a, wx, wz, rel * 2 * b.T.massa / (a.T.massa + b.T.massa));
+    impacto(b, wx, wz, rel * 2 * a.T.massa / (a.T.massa + b.T.massa));
+    a.vx -= nx * imp * b.T.massa; a.vz -= nz * imp * b.T.massa; b.vx += nx * imp * a.T.massa; b.vz += nz * imp * a.T.massa;
+    a.solto = b.solto = 3;
+  }
+}
+
+function andar(dt) {
+  const f = eixo('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'), l = eixo('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft');
+  const correndo = (teclas.ShiftLeft || teclas.ShiftRight) && !mirando;
+  let ax = Math.sin(camGiro) * f - Math.cos(camGiro) * l, az = Math.cos(camGiro) * f + Math.sin(camGiro) * l;
+  const n = Math.hypot(ax, az) || 1, v = f || l ? (correndo ? 12 : mirando ? 3.5 : 6) : 0;
+  // aceleração e inércia
+  const k = Math.min(1, (fis.noChao ? 10 : 2) * dt);
+  fis.vx += (ax / n * v - fis.vx) * k;
+  fis.vz += (az / n * v - fis.vz) * k;
+  const livre = (x, z) => !colide(x, z, 0.5) && !todosCarros.some(c => Math.hypot(c.position.x - x, c.position.z - z) < 1.9 && jogador.position.y < c.position.y + 1.8 && dist(c, jogador) < 3);
+  const nx = jogador.position.x + fis.vx * dt, nz = jogador.position.z + fis.vz * dt;
+  if (livre(nx, jogador.position.z)) jogador.position.x = nx; else fis.vx = 0;
+  if (livre(jogador.position.x, nz)) jogador.position.z = nz; else fis.vz = 0;
+  if (teclas.Space && fis.noChao) { fis.vy = 9; fis.noChao = false; }
+  const antes = jogador.position.y;
+  fis.vy -= GRAVIDADE * dt;
+  jogador.position.y += fis.vy * dt;
+  const h = altura(jogador.position.x, jogador.position.z);
+  fis.noChao = jogador.position.y <= h + (fis.vy <= 0 && fis.noChao ? 0.35 : 0);
+  if (fis.noChao) { jogador.position.y = h; fis.vy = 0; }
+  if (f || l) {
+    const alvo = Math.atan2(ax, az);
+    jogador.rotation.y += Math.atan2(Math.sin(alvo - jogador.rotation.y), Math.cos(alvo - jogador.rotation.y)) * Math.min(1, 12 * dt);
+  }
+  const rapidez = Math.hypot(fis.vx, fis.vz);
+  fis.passo += dt * rapidez * 1.35;
+  animar(jogador, fis.passo, Math.min(1, rapidez / 11), !fis.noChao);
+  const a = ARMAS[J.arma], [bd, be] = jogador.bracos;
+  if (mirando) jogador.rotation.y = camGiro;
+  if (!a.melee) { // segura a arma
+    bd[0].rotation.x = mirando || J.cd > 0 ? -Math.PI / 2 + camAlt : -0.35; bd[1].rotation.x = mirando || J.cd > 0 ? 0 : -0.5;
+    if (mirando && J.arma > 2) { be[0].rotation.x = -1.3 + camAlt; be[0].rotation.z = -0.5; }
+  } else if (mirando) jogador.bracos.forEach(([x, y]) => { x.rotation.x = -0.9; y.rotation.x = -1.9; }); // guarda
+  if (J.golpe > 0) {
+    const k = Math.sin((1 - J.golpe / 0.3) * Math.PI);
+    if (J.chute) { jogador.pernas[0][0].rotation.x = -1.7 * k; jogador.pernas[0][1].rotation.x = 0; }
+    else if (a.modelo && a.melee) { bd[0].rotation.x = -2.6 + (1 - J.golpe / 0.3) * 2.2; bd[1].rotation.x = -0.3; }
+    else { const b = jogador.bracos[J.lado]; b[0].rotation.x = -1.6 * k; b[1].rotation.x = -1.6 * (1 - k); }
+  }
+}
+
+function atualizarTransito(dt) {
+  for (const c of transito) {
+    if (c.solto > 0 || c.vida <= 0) {           // depois de uma batida, desliza solto
+      c.solto -= dt;
+      fisicaCarro(c, dt, 0, 0, true, false);
+      continue;
+    }
+    const [tx, tz] = c.rota[c.alvo];
+    const dx = tx - c.position.x, dz = tz - c.position.z, d = Math.hypot(dx, dz);
+    if (d < 2) { c.alvo = (c.alvo + 1) % 4; continue; }
+    const dif = Math.atan2(Math.sin(Math.atan2(dx, dz) - c.ang), Math.cos(Math.atan2(dx, dz) - c.ang));
+    c.ang += limitar(dif, -4 * dt, 4 * dt);
+    const olho = c.T.meio + 3.5, fx = c.position.x + Math.sin(c.ang) * olho, fz = c.position.z + Math.cos(c.ang) * olho;
+    const parar = [jogador, ...todosCarros].some(o => o !== c && Math.hypot(o.position.x - fx, o.position.z - fz) < 2.6);
+    const v = parar ? 0 : Math.abs(dif) > 0.3 ? 3.5 : Math.min(10, 3 + d / 2);
+    c.vx = Math.sin(c.ang) * v; c.vz = Math.cos(c.ang) * v;
+    const nx = c.position.x + c.vx * dt, nz = c.position.z + c.vz * dt;
+    if (!batePredio(nx, nz, c.ang, c)) { c.position.x = nx; c.position.z = nz; }
+    else { c.position.x += dx / d * 4 * dt; c.position.z += dz / d * 4 * dt; }
+    for (const r of c.rodas) r.giro.rotation.x += v / r.r * dt;
+  }
+}
+
+function lancar(o, c, forca) {
+  o.vx = c.vx * forca + sortear(-2, 2);
+  o.vz = c.vz * forca + sortear(-2, 2);
+  o.vy = 4 + Math.hypot(c.vx, c.vz) * 0.25;
+}
+function voar(o, dt, base) {
+  const nx = o.position.x + o.vx * dt, nz = o.position.z + o.vz * dt;
+  if (colide(nx, nz, 0.4)) { o.vx *= -0.4; o.vz *= -0.4; } else { o.position.x = nx; o.position.z = nz; }
+  o.vy -= GRAVIDADE * dt;
+  o.position.y += o.vy * dt;
+  const h = altura(o.position.x, o.position.z) + base;
+  if (o.position.y <= h) {
+    o.position.y = h;
+    o.vy = o.vy < -3 ? -o.vy * 0.35 : 0;
+    const a = Math.exp(-4 * dt); o.vx *= a; o.vz *= a;
+  }
+  return Math.hypot(o.vx, o.vz);
+}
+
+function mover(p, dx, dz, v, dt) {
+  const d = Math.hypot(dx, dz) || 1, nx = p.position.x + dx / d * v * dt, nz = p.position.z + dz / d * v * dt;
+  if (!colide(nx, nz, 0.4)) { p.position.x = nx; p.position.z = nz; }
+  else if (!colide(nx, p.position.z, 0.4)) p.position.x = nx;
+  else if (!colide(p.position.x, nz, 0.4)) p.position.z = nz;
+  p.position.y = Math.max(altura(p.position.x, p.position.z), p.position.y - 8 * dt);
+  p.rotation.y = Math.atan2(dx, dz);
+}
+function atualizarPedestres(dt) {
+  for (const p of pedestres) {
+    const perto = dist(p, jogador);
+    p.visible = perto < 130;
+    if (p.caido > 0) {
+      const v = voar(p, dt, 0.25);
+      p.caido -= dt;
+      if (p.animal) p.rotation.z = Math.PI / 2; else p.rotation.x = v > 2 ? p.rotation.x + v * dt : -Math.PI / 2;
+      if (p.caido <= 0) { p.rotation.x = p.rotation.z = 0; p.vx = p.vy = p.vz = 0; if (p.hp <= 0) { p.hp = 100; p.medo = p.raiva = 0; p.position.set(p.rota[0][0], altura(...p.rota[0]), p.rota[0][1]); } }
+    } else {
+      let v = p.vel, dx = 0, dz = 0;
+      if (p.raiva > 0 && !carroAtual && !J.morto && perto < 35) { // revida
+        p.raiva -= dt; p.soco -= dt;
+        dx = jogador.position.x - p.position.x; dz = jogador.position.z - p.position.z;
+        v = perto > 1.4 ? 4.5 : 0;
+        if (perto < 1.7 && p.soco <= 0) { p.soco = 1.1; ferir(mirando && ARMAS[J.arma].melee ? 2 : 9); }
+        if (v) mover(p, dx, dz, v, dt); else p.rotation.y = Math.atan2(dx, dz);
+      } else if (p.medo > 0) {
+        p.medo -= dt; v = p.vel * 2.8;
+        mover(p, p.position.x - jogador.position.x, p.position.z - jogador.position.z, v, dt);
+      } else if (perto < 160) {
+        let [tx, tz] = p.rota[p.alvo];
+        dx = tx - p.position.x; dz = tz - p.position.z;
+        if (Math.hypot(dx, dz) < 0.4) {
+          if (p.animal) p.rota = [[p.casa[0] + sortear(-9, 9), p.casa[1] + sortear(-9, 9)]];
+          else p.alvo = (p.alvo + 1) % 4;
+        } else mover(p, dx, dz, v, dt);
+      }
+      p.fase += dt * v * 2.5;
+      if (p.visible) {
+        if (p.animal) p.patas.forEach((q, i) => q.rotation.x = v ? Math.sin(p.fase + (i === 1 || i === 2 ? Math.PI : 0)) * 0.5 : 0);
+        else {
+          animar(p, p.fase, v > 3 ? 0.9 : v ? 0.45 : 0);
+          if (p.raiva > 0 && p.soco > 0.8) p.bracos[0][0].rotation.x = -1.5;
+        }
+      }
+    }
+    if (p.caido <= 0) for (const c of todosCarros)
+      if (dist(p, c) < c.T.raio + c.T.meio * 0.6 && Math.hypot(c.vx, c.vz) > 4) { p.hp -= Math.hypot(c.vx, c.vz) * 3; lancar(p, c, 0.8); p.caido = p.hp <= 0 ? 15 : 4; break; }
+  }
+}
+
+function atualizarObjetos(dt) {
+  for (const o of objetos) {
+    for (const c of todosCarros)
+      if (dist(o, c) < 2.2 && Math.abs(o.position.y - c.position.y) < 2 && Math.hypot(c.vx, c.vz) > 2) {
+        lancar(o, c, 1.1); c.vx *= 0.96; c.vz *= 0.96;
+      }
+    if (o.vx || o.vz || o.vy) {
+      const v = voar(o, dt, o.base);
+      o.rotation.x += v * dt; o.rotation.z += v * dt * 0.6;
+      if (v < 0.1 && o.vy === 0) o.vx = o.vz = 0;
+    }
+  }
+}
+
+// ===== FUMAÇA =====
+const fumaca = [];
+const geoFumaca = new THREE.SphereGeometry(0.3, 8, 6);
+const matFumaca = new THREE.MeshBasicMaterial({ color: 0xaaaaaa, transparent: true, opacity: 0.35, depthWrite: false });
+for (let i = 0; i < 60; i++) { const m = malha(geoFumaca, matFumaca, 0, -10, 0, cena, false); m.t = 0; fumaca.push(m); }
+let iFumaca = 0;
+function soltarFumaca(x, y, z) {
+  const m = fumaca[iFumaca++ % fumaca.length];
+  m.position.set(x + sortear(-0.3, 0.3), y, z + sortear(-0.3, 0.3)); m.t = 1;
+}
+
+// ===== CÂMERA =====
+const alvoCam = new THREE.Vector3();
+function atualizarCamera(dt) {
+  alvoCam.copy(jogador.position).y += 2.2;
+  const g = camGiro;
+  if (mirando && !carroAtual && !J.morto && J.caido <= 0 && !ARMAS[J.arma].melee) { // por cima do ombro
+    const dx = Math.sin(g) * Math.cos(camAlt), dy = -Math.sin(camAlt), dz = Math.cos(g) * Math.cos(camAlt);
+    let x = jogador.position.x - dx * 2.8 - Math.cos(g) * 0.9, z = jogador.position.z - dz * 2.8 + Math.sin(g) * 0.9;
+    if (colide(x, z, 0.1)) { x = jogador.position.x; z = jogador.position.z; }
+    camera.position.set(x, Math.max(jogador.position.y + 2.15 - dy * 2.8, altura(x, z) + 0.4), z);
+    alvoCam.set(x + dx * 10, camera.position.y + dy * 10, z + dz * 10);
+  } else {
+    const maximo = carroAtual ? 8 + carroAtual.T.meio * 2 + Math.hypot(carroAtual.vx, carroAtual.vz) * 0.09 : 6;
+    const alt = Math.max(0.03, camAlt);
+    let x, y, z;
+    for (let d = maximo; d >= 1; d -= 0.4) {
+      x = alvoCam.x - Math.sin(g) * Math.cos(alt) * d; z = alvoCam.z - Math.cos(g) * Math.cos(alt) * d;
+      y = alvoCam.y + Math.sin(alt) * d;
+      if (!colide(x, z, 0.3)) break;
+    }
+    camera.position.set(x, Math.max(y, altura(x, z) + 0.6), z);
+  }
+  camera.lookAt(alvoCam);
+  const fov = mirando && !carroAtual ? 48 : 68 + (carroAtual ? Math.hypot(carroAtual.vx, carroAtual.vz) * 0.25 : 0);
+  camera.fov += (fov - camera.fov) * Math.min(1, 6 * dt); camera.updateProjectionMatrix();
+  ceu.position.copy(camera.position);
+  sol.position.set(jogador.position.x + 50, 70, jogador.position.z + 30);
+  sol.target.position.copy(jogador.position);
+}
+
+// ===== MAPAS =====
+const HOSPITAL = [meio, meio + 4];
+const ctx = el('mapa').getContext('2d'), gtx = el('grande').getContext('2d');
+const vista = { x: 0, z: 0, e: 1 };
+function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
+  const X = x => w / 2 + (x - cx) * e, Z = z => h / 2 + (z - cz) * e;
+  const ret = (x, z, l, p, cor) => { ctx.fillStyle = cor; ctx.fillRect(X(x), Z(z), l * e, p * e); };
+  ctx.fillStyle = '#1b4965'; ctx.fillRect(0, 0, w, h);
+  ret(-BORDA, -BORDA, BORDA * 2, BORDA * 2, '#3a3a40');
+  ret(BORDA, -BORDA, LARG_RURAL, BORDA * 2, '#4f7d32');
+  ret(BORDA, -5, LARG_RURAL, 10, '#a07c4f'); ret(XR - 5, -BORDA, 10, BORDA * 2, '#a07c4f'); ret(XR2 - 5, -BORDA, 10, BORDA * 2, '#a07c4f');
+  for (const [fx, fz] of fazendas) ret(fx - 13, fz + 15, 36, 30, '#8a6a3a');
+  for (const s of solidos) if (s.x2 - s.x1 > 3 && Math.abs(X(s.x1) - w / 2) < w) ret(s.x1, s.z1, s.x2 - s.x1, s.z2 - s.z1, '#a5a29c');
+  const ponto = (x, z, cor, t) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(X(x), Z(z), t, 0, 7); ctx.fill(); };
+  for (const m of moedas) if (m.visible) ponto(m.position.x, m.position.z, '#ffd700', 2.5);
+  for (const c of todosCarros) ponto(c.position.x, c.position.z, '#4af', c.tipo === 'moto' ? 2 : 3);
+  for (const i of itens) if (i.visto && !i.espera) ponto(i.g.position.x, i.g.position.z, '#3f6', 4);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
+  ctx.fillText('✚', X(HOSPITAL[0]), Z(HOSPITAL[1]));
+  if (detalhe) {
+    fazendas.forEach(([fx, fz], i) => ctx.fillText('Fazenda ' + (i + 1), X(fx + 8), Z(fz - 12)));
+    ctx.fillText('CENTRO', X(0), Z(-30)); ctx.fillText('ZONA RURAL', X(BORDA + 480), Z(-BORDA + 25));
+  }
+  if (destino) {
+    ctx.strokeStyle = '#d4f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(jogador.position.x), Z(jogador.position.z)); ctx.lineTo(X(destino.x), Z(destino.z)); ctx.stroke();
+    ponto(destino.x, destino.z, '#d4f', 6);
+  }
+  // seta do jogador
+  const a = carroAtual ? carroAtual.ang : jogador.rotation.y, px = X(jogador.position.x), pz = Z(jogador.position.z);
+  ctx.fillStyle = '#f33'; ctx.beginPath();
+  for (const [g, r] of [[0, 9], [2.5, 7], [-2.5, 7]]) ctx.lineTo(px + Math.sin(a + g) * r, pz + Math.cos(a + g) * r);
+  ctx.fill();
+}
+const desenharMapa = () => pintarMapa(ctx, 200, 150, jogador.position.x, jogador.position.z, 0.85);
+const desenharGrande = () => pintarMapa(gtx, 900, 480, vista.x, vista.z, vista.e, true);
+let arrasto = null;
+const gm = el('grande');
+gm.addEventListener('wheel', e => { e.preventDefault(); vista.e = limitar(vista.e * (e.deltaY > 0 ? 0.85 : 1.18), 0.5, 5); desenharGrande(); });
+gm.addEventListener('mousedown', e => arrasto = { x: e.clientX, y: e.clientY, andou: 0 });
+gm.addEventListener('mousemove', e => {
+  if (!arrasto) return;
+  const k = 900 / (gm.clientWidth || 900), dx = (e.clientX - arrasto.x) * k, dy = (e.clientY - arrasto.y) * k;
+  vista.x -= dx / vista.e; vista.z -= dy / vista.e;
+  arrasto.andou += Math.abs(dx) + Math.abs(dy); arrasto.x = e.clientX; arrasto.y = e.clientY; desenharGrande();
+});
+addEventListener('mouseup', e => {
+  if (arrasto && arrasto.andou < 5 && e.target === gm) {
+    const k = 900 / (gm.clientWidth || 900);
+    destino = { x: vista.x + (e.offsetX * k - 450) / vista.e, z: vista.z + (e.offsetY * k - 240) / vista.e };
+    desenharGrande();
+  }
+  arrasto = null;
+});
+
+// objetos fixos distantes ficam escondidos para o jogo rodar leve
+const fixos = cena.children.filter(m => m.geometry && m !== ceu && (m.position.x || m.position.z) && !fumaca.includes(m) && !moedas.includes(m) && !objetos.includes(m) && Math.hypot(m.scale.x, m.scale.z) < 6 && !(m.geometry.parameters?.width > 100) && !(m.geometry.parameters?.radius > 50));
+let quadro = 0;
+function esconderLonge() {
+  for (const m of fixos) m.visible = Math.hypot(m.position.x - jogador.position.x, m.position.z - jogador.position.z) < 260;
+  for (const c of todosCarros) c.visible = dist(c, jogador) < 220;
+}
+
+// ===== LAÇO PRINCIPAL =====
+const relogio = new THREE.Clock();
+function passoJogo(dt) {
+  J.cd = Math.max(0, J.cd - dt); J.golpe = Math.max(0, J.golpe - dt); J.dor = Math.max(0, J.dor - dt); J.semDano += dt;
+  if (J.recarga) { J.recarga -= dt; if (J.recarga <= 0) { const a = ARMAS[J.arma], n = Math.min(a.pente - a.mun, a.res); a.mun += n; a.res -= n; J.recarga = 0; } }
+  if (J.semDano > 6 && J.hp < 50 && !J.morto) J.hp = Math.min(50, J.hp + 4 * dt);
+  for (const c of todosCarros) c.tBatida -= dt;
+  if (J.morto) {
+    J.morto -= dt; jogador.rotation.x = -Math.PI / 2; jogador.position.y = altura(jogador.position.x, jogador.position.z) + 0.25;
+    if (J.morto <= 0) {
+      J.morto = J.caido = J.colete = 0; J.hp = 100; jogador.rotation.x = 0; el('morte').style.display = 'none';
+      jogador.position.set(HOSPITAL[0], 0, HOSPITAL[1]); fis.vx = fis.vy = fis.vz = 0;
+      for (const p of pedestres) p.raiva = p.medo = 0;
+    }
+  } else if (J.caido > 0) { // arremessado
+    J.caido -= dt;
+    const o = { position: jogador.position, vx: fis.vx, vy: fis.vy, vz: fis.vz };
+    const antes = Math.hypot(o.vx, o.vz), v = voar(o, dt, 0.25);
+    if (antes > 9 && v < antes * 0.6) ferir(antes * 0.6);
+    fis.vx = o.vx; fis.vy = o.vy; fis.vz = o.vz;
+    jogador.rotation.x = v > 2 ? jogador.rotation.x + v * dt * 0.8 : -Math.PI / 2;
+    animar(jogador, quadro * 0.3, 0.8, v > 2);
+    if (J.caido <= 0) { jogador.rotation.x = 0; fis.vx = fis.vz = 0; }
+  } else if (carroAtual) {
+    const c = carroAtual;
+    fisicaCarro(c, dt, eixo('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'), eixo('KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'), teclas.Space, teclas.ShiftLeft || teclas.ShiftRight);
+    if (carroAtual) { // pode ter sido arremessado
+      jogador.position.copy(c.position);
+      if (c.T.aberto) {
+        jogador.position.y += c.T.aberto - 0.25; jogador.position.x -= Math.sin(c.ang) * 0.4; jogador.position.z -= Math.cos(c.ang) * 0.4;
+        jogador.rotation.order = 'YXZ'; jogador.rotation.set(0, c.ang, c.tipo === 'moto' ? c.rol : 0); sentar(jogador, c.tipo === 'moto');
+      }
+      if (performance.now() - ultimoMouse > 1200 && Math.hypot(c.vx, c.vz) > 2)
+        camGiro += Math.atan2(Math.sin(c.ang - camGiro), Math.cos(c.ang - camGiro)) * Math.min(1, 3 * dt);
+      if (teclas.Space && Math.hypot(c.vx, c.vz) > 10 && c.noChao) soltarFumaca(c.position.x - Math.sin(c.ang) * 2, c.position.y + 0.3, c.position.z - Math.cos(c.ang) * 2);
+    }
+  } else {
+    jogador.rotation.z = 0;
+    andar(dt);
+    if (atirando && ARMAS[J.arma].auto) usarArma();
+  }
+  for (const c of carros) if (c !== carroAtual && (Math.hypot(c.vx, c.vz) > 0.05 || !c.noChao)) fisicaCarro(c, dt, 0, 0, true, false);
+  atualizarTransito(dt);
+  batidasEntreCarros();
+  for (const c of todosCarros) {
+    inclinar(c);
+    if (c.vida < 40 && c.visible && Math.random() < 0.2) soltarFumaca(c.position.x + Math.sin(c.ang) * c.T.meio, c.position.y + 1.3, c.position.z + Math.cos(c.ang) * c.T.meio);
+  }
+  atualizarPedestres(dt);
+  atualizarObjetos(dt);
+  for (const m of fumaca) {
+    if (m.t <= 0) continue;
+    m.t -= dt; m.position.y += dt * 1.5; m.scale.setScalar(2.5 - m.t * 1.7);
+    if (m.t <= 0) m.position.y = -10;
+  }
+  for (let i = efeitos.length - 1; i >= 0; i--) if ((efeitos[i].t -= dt) <= 0) { cena.remove(efeitos[i]); efeitos.splice(i, 1); }
+  for (const m of moedas) {
+    if (!m.visible) continue;
+    m.rotation.y += dt * 3;
+    if (dist(m, jogador) < 2.2) { m.visible = false; el('moedas').textContent = ++pegas; }
+  }
+  for (const i of itens) {
+    if (i.espera > 0) { i.espera = Math.max(0, i.espera - dt); i.g.visible = !i.espera; continue; }
+    i.g.rotation.y += dt * 2;
+    const d = dist(i.g, jogador);
+    i.g.visible = d < 45;
+    if (d < 20) i.visto = true;
+    if (d < 1.6 && !carroAtual && !J.morto) {
+      if (i.arma === 'vida') { if (J.hp >= 100) continue; J.hp = 100; }
+      else if (i.arma === 'colete') { if (J.colete >= 100) continue; J.colete = 100; }
+      else { const a = ARMAS[i.arma], nova = !a.tem; a.tem = true; if (a.pente) a.res += a.pente * 4; if (nova) equipar(i.arma); }
+      i.espera = 60; i.g.visible = false;
+    }
+  }
+  if (destino && Math.hypot(destino.x - jogador.position.x, destino.z - jogador.position.z) < 6) destino = null;
+}
+render.setAnimationLoop(() => {
+  let dt = Math.min(relogio.getDelta(), 0.033);
+  if (rodaAberta) dt *= 0.2; // câmera lenta na roda de armas
+  if (comecou() && !pausado) { passoJogo(dt); if (quadro++ % 20 === 0) esconderLonge(); }
+  const c = carroAtual, a = ARMAS[J.arma];
+  el('vel').textContent = c ? c.T.nome + ' · ' + Math.round(Math.hypot(c.vx, c.vz) * 3.6) + ' km/h' : '';
+  el('arma').textContent = a.icone + ' ' + a.nome + (a.pente ? '  ' + a.mun + ' / ' + a.res + (J.recarga ? ' (recarregando)' : '') : '');
+  el('hp').style.width = J.hp + '%'; el('colete').style.width = J.colete + '%';
+  el('barcarro').style.display = c ? 'flex' : 'none'; el('lataria').style.width = (c ? c.vida : 0) + '%';
+  el('sangue').style.opacity = Math.max(J.dor, J.hp < 25 ? 0.5 : 0);
+  el('mira').style.display = mirando && !c && !a.melee ? 'block' : 'none';
+  el('zona').textContent = jogador.position.x > BORDA ? 'Zona rural' : 'Cidade';
+  el('aviso').textContent = pegas === NUM_MOEDAS ? 'Você pegou todas as moedas! 🏆'
+    : c ? (c.vida <= 0 ? 'Motor quebrado! Aperte R' : '') : carroPerto() ? 'E: ' + carroPerto().T.nome : '';
+  atualizarCamera(dt);
+  if (!pausado) desenharMapa();
+  render.render(cena, camera);
+});
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  render.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
