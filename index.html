@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini GTA 3D</title>
+<title>Mini GTA 3D — Rua Livre</title>
 <style>
   body { margin:0; overflow:hidden; font-family:Arial,sans-serif; background:#000; user-select:none; }
   canvas { display:block; }
   div { box-sizing:border-box; }
-  #radar { position:fixed; left:16px; bottom:16px; width:200px; }
+  #radar { position:fixed; left:16px; bottom:16px; width:200px; display:none; }
   #mapa { border:3px solid #111; border-radius:12px; }
   .barras { display:flex; gap:4px; margin-top:4px; }
   .barra { flex:1; height:10px; background:#222c; } .barra div { height:100%; width:100%; }
   #hp { background:#5a5; } #colete { background:#49d; width:0; } #lataria { background:#da3; }
-  #info { position:fixed; right:16px; top:12px; color:#fff; text-align:right; text-shadow:0 0 4px #000; line-height:1.6; font-size:17px; }
+  #info { position:fixed; right:16px; top:12px; color:#fff; text-align:right; text-shadow:0 0 4px #000; line-height:1.6; font-size:17px; display:none; }
   #aviso { position:fixed; bottom:30px; width:100%; text-align:center; color:#fff; font-size:20px; text-shadow:0 0 6px #000; pointer-events:none; }
   #mira { position:fixed; left:50%; top:50%; width:8px; height:8px; margin:-4px; border:2px solid #fff; border-radius:50%; display:none; pointer-events:none; }
   #sangue { position:fixed; inset:0; box-shadow:inset 0 0 160px #c00; opacity:0; pointer-events:none; }
@@ -21,23 +21,157 @@
   #roda { position:fixed; inset:0; display:none; background:#0007; pointer-events:none; }
   .fatia { position:absolute; width:130px; height:80px; margin:-40px -65px; background:#111c; color:#fff; border:2px solid #555; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:14px; }
   .fatia.sel { border-color:#fff; background:#357; } .fatia.sem { opacity:.35; }
-  #inicio, #pausa { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#000d; color:#fff; text-align:center; line-height:1.5; }
+  #inicio, #pausa { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; background:#000d; color:#fff; text-align:center; line-height:1.5; }
   #inicio { cursor:pointer; } #pausa { display:none; }
   #grande { border:2px solid #fff; border-radius:8px; cursor:crosshair; max-width:95vw; }
-  button { font-size:18px; padding:8px 30px; margin-top:10px; cursor:pointer; }
+  button { font-size:18px; padding:8px 30px; margin-top:10px; cursor:pointer; border:none; border-radius:6px; background:#c62828; color:#fff; }
+  button:hover { background:#e53935; }
+
+  /* ===== MENU PRINCIPAL ===== */
+  #menu {
+    position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:linear-gradient(180deg,#0a0a12 0%,#1a1525 40%,#0d1a2a 100%);
+    color:#fff; z-index:100; overflow:hidden;
+  }
+  #menu::before {
+    content:''; position:absolute; inset:0;
+    background:radial-gradient(ellipse at 30% 20%,rgba(200,40,40,.25),transparent 50%),
+               radial-gradient(ellipse at 70% 80%,rgba(40,80,180,.2),transparent 50%);
+    pointer-events:none;
+  }
+  .logo {
+    font-size:72px; font-weight:900; letter-spacing:6px; margin-bottom:8px;
+    text-shadow:0 0 30px #c62828, 0 4px 0 #500; color:#fff;
+    animation:logoPulse 3s ease-in-out infinite;
+  }
+  @keyframes logoPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.03)} }
+  .subtitulo { font-size:22px; color:#aaa; margin-bottom:40px; letter-spacing:3px; }
+  .menu-btn {
+    width:280px; padding:16px; margin:8px; font-size:20px; font-weight:bold;
+    background:linear-gradient(90deg,#8b1a1a,#c62828); border:2px solid #ff5555;
+    border-radius:8px; color:#fff; cursor:pointer; transition:.2s;
+    box-shadow:0 4px 15px rgba(200,40,40,.4);
+  }
+  .menu-btn:hover { transform:scale(1.05); box-shadow:0 6px 25px rgba(200,40,40,.7); }
+  .menu-btn.secundario { background:linear-gradient(90deg,#222,#444); border-color:#666; box-shadow:none; }
+  .creditos { position:absolute; bottom:20px; font-size:13px; color:#555; }
+
+  /* ===== CRIAR PERSONAGEM ===== */
+  #criar {
+    position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+    background:#0a0a12; color:#fff; z-index:90;
+  }
+  #criar h2 { font-size:32px; margin-bottom:20px; }
+  #criar input {
+    font-size:22px; padding:12px 20px; width:320px; border:2px solid #c62828;
+    border-radius:8px; background:#111; color:#fff; text-align:center; outline:none;
+  }
+  .historias { display:flex; gap:16px; margin:30px 0; flex-wrap:wrap; justify-content:center; max-width:900px; }
+  .hist-card {
+    width:240px; padding:20px; background:#16161f; border:2px solid #333; border-radius:12px;
+    cursor:pointer; transition:.2s; text-align:left;
+  }
+  .hist-card:hover, .hist-card.sel { border-color:#c62828; background:#1f1520; transform:translateY(-4px); }
+  .hist-card h3 { margin:0 0 8px; color:#ff5555; }
+  .hist-card p { margin:0; font-size:14px; color:#bbb; line-height:1.4; }
+
+  /* ===== LOADING ===== */
+  #loading {
+    position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+    background:#0a0a12; color:#fff; z-index:80;
+  }
+  .load-bar {
+    width:400px; height:8px; background:#222; border-radius:4px; overflow:hidden; margin-top:30px;
+  }
+  .load-fill { height:100%; width:0%; background:linear-gradient(90deg,#c62828,#ff5555); transition:width .3s; }
+  .load-txt { margin-top:16px; font-size:16px; color:#aaa; }
+
+  /* ===== CUTSCENE ===== */
+  #cutscene {
+    position:fixed; inset:0; display:none; background:#000; z-index:70; color:#fff;
+  }
+  #cutTexto {
+    position:absolute; bottom:80px; left:0; right:0; text-align:center;
+    font-size:26px; text-shadow:0 0 12px #000; padding:0 40px; line-height:1.5;
+    opacity:0; transition:opacity 1s;
+  }
+  #cutSkip {
+    position:absolute; top:20px; right:30px; font-size:14px; color:#888; cursor:pointer;
+  }
+
+  /* ===== MISSÃO HUD ===== */
+  #missaoHUD {
+    position:fixed; top:80px; left:16px; max-width:320px; color:#fff;
+    text-shadow:0 0 6px #000; font-size:15px; display:none; z-index:10;
+  }
+  #missaoHUD .titulo { font-size:18px; color:#ffcc00; margin-bottom:4px; }
+  #missaoHUD .obj { margin:3px 0; }
+  #missaoHUD .obj.feito { color:#5a5; text-decoration:line-through; }
+  #missaoCompleta {
+    position:fixed; top:40%; left:50%; transform:translate(-50%,-50%);
+    font-size:36px; color:#ffcc00; text-shadow:0 0 20px #000; display:none;
+    animation:pop 1.5s ease-out forwards; z-index:50;
+  }
+  @keyframes pop { 0%{opacity:0;transform:translate(-50%,-50%) scale(.5)} 30%{opacity:1;transform:translate(-50%,-50%) scale(1.1)} 100%{opacity:0;transform:translate(-50%,-50%) scale(1)} }
 </style>
 </head>
 <body>
+<!-- MENU PRINCIPAL -->
+<div id="menu">
+  <div class="logo">RUA LIVRE</div>
+  <div class="subtitulo">MINI GTA 3D</div>
+  <button class="menu-btn" id="btnNovo">NOVO JOGO</button>
+  <button class="menu-btn secundario" id="btnControles">CONTROLES</button>
+  <div class="creditos">v4.0 · Feito com Three.js</div>
+</div>
+
+<!-- CRIAR PERSONAGEM -->
+<div id="criar">
+  <h2>Quem é você?</h2>
+  <input id="nomeInput" type="text" maxlength="16" placeholder="Seu nome..." value="Juca">
+  <div class="historias">
+    <div class="hist-card sel" data-hist="0">
+      <h3>O Ex-Presidiário</h3>
+      <p>Saiu da cadeia ontem. Tem uma dívida com o Don e só uma chance de recomeçar nas ruas.</p>
+    </div>
+    <div class="hist-card" data-hist="1">
+      <h3>O Entregador</h3>
+      <p>Trabalhava de moto entregando pizza. Um dia viu demais e agora está no meio de uma guerra de facções.</p>
+    </div>
+    <div class="hist-card" data-hist="2">
+      <h3>O Filho do Chefe</h3>
+      <p>Herdeiro de uma família poderosa que perdeu tudo. Quer o respeito de volta… ou vingança.</p>
+    </div>
+  </div>
+  <button class="menu-btn" id="btnComecar">COMEÇAR</button>
+</div>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="logo" style="font-size:48px">RUA LIVRE</div>
+  <div class="load-bar"><div class="load-fill" id="loadFill"></div></div>
+  <div class="load-txt" id="loadTxt">Carregando cidade...</div>
+</div>
+
+<!-- CUTSCENE -->
+<div id="cutscene">
+  <div id="cutSkip">PULAR INTRO [ESPAÇO]</div>
+  <div id="cutTexto"></div>
+</div>
+
+<!-- JOGO -->
 <div id="radar"><canvas id="mapa" width="200" height="150"></canvas>
   <div class="barras"><div class="barra"><div id="hp"></div></div><div class="barra"><div id="colete"></div></div></div>
   <div class="barras" id="barcarro"><div class="barra"><div id="lataria"></div></div></div>
 </div>
 <div id="info"><b id="zona"></b><br><b id="arma"></b><br>Moedas: <b id="moedas">0</b> / <b id="total">0</b><br><b id="vel"></b></div>
 <div id="aviso"></div><div id="mira"></div><div id="sangue"></div><div id="roda"></div><div id="morte">VOCÊ MORREU</div>
+<div id="missaoHUD"><div class="titulo" id="missTitulo"></div><div id="missObjs"></div></div>
+<div id="missaoCompleta">MISSÃO CONCLUÍDA</div>
 <div id="pausa"><h2>PAUSADO</h2><canvas id="grande" width="900" height="480"></canvas>
   <div>Roda do mouse: zoom · Arraste: mover · Clique: marcar destino<br>🔴 você · 🔵 veículos · 🟡 moedas · 🟢 armas já descobertas · ✚ hospital · 🟣 destino</div>
   <button id="voltar">Continuar</button></div>
-<div id="inicio"><h1>MINI GTA 3D — v3</h1>
+<div id="inicio"><h1>MINI GTA 3D — v4</h1>
   <p><b>A pé:</b> WASD andar · Shift correr · Espaço pular · E entrar no veículo<br>
   <b>Combate:</b> botão esquerdo bater/atirar · botão direito mirar (ou defender) · F chute · R recarregar<br>
   <b>Armas:</b> segure Q ou Tab para a roda · teclas 1 a 6<br>
@@ -53,31 +187,92 @@
 import * as THREE from 'three';
 
 // ===== CONFIGURAÇÕES =====
-const QUADRAS = 11;          // quadras da cidade por lado
-const TAMANHO = 42;         // tamanho de cada quadra
-const RUA = 13;             // largura da rua
-const LARG_RURAL = 950;     // largura da zona rural
+const QUADRAS = 11;
+const TAMANHO = 42;
+const RUA = 13;
+const LARG_RURAL = 950;
 const GRAVIDADE = 24;
 const VEL_CARRO = 40;
 const NUM_PEDESTRES = 70;
 const NUM_TRANSITO = 18;
 const NUM_MOEDAS = 50;
 
-const C = QUADRAS * TAMANHO / 2;            // metade da cidade
+const C = QUADRAS * TAMANHO / 2;
 const BORDA = C + RUA / 2;
-const FIM = BORDA + LARG_RURAL;             // limite leste
-const XR = BORDA + 260, XR2 = BORDA + 640;                     // estrada de terra norte-sul
+const FIM = BORDA + LARG_RURAL;
+const XR = BORDA + 260, XR2 = BORDA + 640;
 
 const sortear = (a, b) => a + Math.random() * (b - a);
 const escolher = l => l[Math.floor(Math.random() * l.length)];
 const limitar = THREE.MathUtils.clamp;
 const suave = t => { t = limitar(t, 0, 1); return t * t * (3 - 2 * t); };
 
+// ===== ESTADO DO JOGO =====
+let estado = 'menu'; // menu | criar | loading | cutscene | jogando
+let nomeJogador = 'Juca';
+let historiaEscolhida = 0;
+const historias = [
+  { titulo:'O Ex-Presidiário', texto:'Você acabou de sair da cadeia. O Don te deu uma última chance… ou uma última sentença.' },
+  { titulo:'O Entregador', texto:'Você só queria entregar pizza. Agora sabe demais e as facções não vão deixar você quieto.' },
+  { titulo:'O Filho do Chefe', texto:'Sua família perdeu tudo. É hora de reconstruir o império… ou queimar a cidade tentando.' }
+];
+
+// ===== SISTEMA DE MISSÕES =====
+const missoes = [
+  {
+    id:0,
+    titulo:'Primeiro Passo',
+    objetivos:[
+      { txt:'Pegue o carro esportivo vermelho na praça', feito:false, tipo:'carro', check:()=>carroAtual && carroAtual.tipo==='esportivo' },
+      { txt:'Dirija até a zona rural (leste)', feito:false, tipo:'pos', check:()=>jogador.position.x > BORDA + 30 }
+    ],
+    recompensa:'Você ganhou respeito nas ruas.'
+  },
+  {
+    id:1,
+    titulo:'Cobrança Leve',
+    objetivos:[
+      { txt:'Volte para a cidade', feito:false, tipo:'pos', check:()=>jogador.position.x < BORDA },
+      { txt:'Encontre e pegue 5 moedas', feito:false, tipo:'moedas', check:()=>pegas >= 5 }
+    ],
+    recompensa:'O Don ficou satisfeito… por enquanto.'
+  },
+  {
+    id:2,
+    titulo:'Problema no Trânsito',
+    objetivos:[
+      { txt:'Entre em qualquer veículo', feito:false, tipo:'carro', check:()=>!!carroAtual },
+      { txt:'Bata em 3 carros do trânsito', feito:false, tipo:'batidas', check:()=>batidasMissao >= 3 }
+    ],
+    recompensa:'As ruas já sabem o seu nome.'
+  },
+  {
+    id:3,
+    titulo:'Arma Escondida',
+    objetivos:[
+      { txt:'Encontre qualquer arma escondida no mapa', feito:false, tipo:'arma', check:()=>ARMAS.some((a,i)=>i>0 && a.tem) },
+      { txt:'Equipe uma arma de fogo', feito:false, tipo:'equip', check:()=>J.arma >= 2 }
+    ],
+    recompensa:'Agora você está armado. Cuidado com a polícia… se ela existisse.'
+  },
+  {
+    id:4,
+    titulo:'Colecionador',
+    objetivos:[
+      { txt:'Pegue 15 moedas no total', feito:false, tipo:'moedas', check:()=>pegas >= 15 },
+      { txt:'Visite uma fazenda (zona rural)', feito:false, tipo:'fazenda', check:()=>fazendas.some(([fx,fz])=>Math.hypot(jogador.position.x-fx,jogador.position.z-fz)<40) }
+    ],
+    recompensa:'Missão final da introdução concluída. A cidade é sua.'
+  }
+];
+let missaoAtual = 0;
+let batidasMissao = 0;
+let missaoAtiva = false;
+
 // ===== RELEVO =====
 function altura(x, z) {
   if (x <= BORDA) return 0;
   const h = Math.max(0, Math.sin(x * 0.035) * Math.cos(z * 0.04) * 7 + Math.sin(x * 0.011 + z * 0.017) * 6 + 2);
-  // achata perto da cidade e das estradas de terra
   return h * suave((x - BORDA) / 50) * suave((Math.abs(z) - 8) / 30) * suave((Math.abs(x - XR) - 8) / 30) * suave((Math.abs(x - XR2) - 8) / 30);
 }
 
@@ -102,7 +297,7 @@ sol.shadow.bias = -0.0005;
 Object.assign(sol.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, far: 250 });
 cena.add(sol, sol.target);
 
-// ===== TEXTURAS (desenhadas por código) =====
+// ===== TEXTURAS =====
 function textura(tam, desenhar, rx = 1, ry = 1) {
   const c = document.createElement('canvas');
   c.width = c.height = tam;
@@ -175,7 +370,7 @@ function plano(l, p, material, x, y, z) {
   return m;
 }
 
-// céu em degradê e nuvens
+// céu
 const texCeu = textura(512, (g, t) => {
   const gr = g.createLinearGradient(0, 0, 0, t);
   gr.addColorStop(0, '#2f6fc4'); gr.addColorStop(0.35, '#7fb5e8'); gr.addColorStop(0.5, '#d8e9f5'); gr.addColorStop(1, '#d8e9f5');
@@ -189,7 +384,7 @@ const texCeu = textura(512, (g, t) => {
 const ceu = malha(new THREE.SphereGeometry(900, 32, 16), new THREE.MeshBasicMaterial({ map: texCeu, side: THREE.BackSide, fog: false }), 0, 0, 0, cena, false);
 ceu.receiveShadow = false;
 
-// ===== COLISÃO (grade para ficar leve) =====
+// ===== COLISÃO =====
 const grade = new Map();
 const solidos = [];
 function solido(x, z, l, p, h = 3) {
@@ -222,7 +417,6 @@ for (let i = 0; i <= QUADRAS; i++) {
     malha(geoFaixaZ, matFaixa, c, 0.02, d, cena, false);
     malha(geoFaixaX, matFaixa, d, 0.02, c, cena, false);
   }
-  // faixas de pedestre
   for (let j = 0; j < QUADRAS; j++) for (let k = -4; k <= 4; k += 2) {
     const q = -C + j * TAMANHO + RUA / 2 + 1.5;
     caixa(0.9, 0.02, 2.4, matBranco, c + k, 0.025, q, cena, false);
@@ -268,7 +462,6 @@ for (let i = 0; i < QUADRAS; i++) for (let j = 0; j < QUADRAS; j++) {
     plano(lado - 4, lado - 4, matPraca, cx, 0.12, cz);
     for (let k = 0; k < 7; k++) arvore(cx + sortear(-11, 11), cz + sortear(-11, 11));
   } else {
-    // prédios mais altos no centro
     const centro = 1 - Math.hypot(cx, cz) / (C * 1.4);
     for (const dx of [-6, 6]) for (const dz of [-6, 6])
       predio(cx + dx, cz + dz, sortear(8, 10), sortear(8, 10), sortear(6, 12) + Math.max(0, centro) ** 2 * sortear(10, 45));
@@ -293,7 +486,7 @@ plano(LARG_RURAL, 10, matTex(texTerra), BORDA + LARG_RURAL / 2, 0.06, 0);
 const estradaNS = plano(BORDA * 2, 10, matTex(texTerra), XR, 0.07, 0);
 estradaNS.rotation.z = Math.PI / 2;
 plano(BORDA * 2, 10, estradaNS.material, XR2, 0.08, 0).rotation.z = Math.PI / 2;
-for (let i = 0; i < 26; i++) { // montanhas no horizonte
+for (let i = 0; i < 26; i++) {
   const a = i / 26 * Math.PI * 2, h = sortear(60, 140);
   malha(new THREE.ConeGeometry(h * 1.3, h, 7), mat(0x6d7f8c, { flatShading: true }), (FIM - BORDA) / 2 + Math.cos(a) * 780, h / 2 - 5, Math.sin(a) * 560, cena, false);
 }
@@ -316,7 +509,6 @@ for (const [fx, fz] of fazendas) {
   const silo = malha(new THREE.CylinderGeometry(3, 3, 12, 16), mat(0xbfc5c9, { metalness: 0.5, roughness: 0.4 }), fx + 30, altura(fx + 30, fz) + 5.5, fz);
   malha(new THREE.SphereGeometry(3, 16, 8, 0, 7, 0, Math.PI / 2), matPoste, 0, 6, 0, silo);
   solido(fx + 30, fz, 5.5, 5.5);
-  // plantação que acompanha o relevo, com cerca
   const g = new THREE.PlaneGeometry(36, 30, 24, 20); g.rotateX(-Math.PI / 2); g.translate(fx + 5, 0, fz + 30);
   const v = g.attributes.position;
   for (let i = 0; i < v.count; i++) v.setY(i, altura(v.getX(i), v.getZ(i)) + 0.15);
@@ -336,7 +528,7 @@ for (let n = 0; n < 750; n++) {
   arvore(x, z);
 }
 
-// ===== PERSONAGEM MODELADO =====
+// ===== PERSONAGEM =====
 const texJeans = textura(128, (g, t) => ruido(g, t, '#34548a', ['#2b4775', '#4667a0', '#5a79ad'], 2500, 2), 2, 2);
 function texCamisa(cor, estampa) {
   return textura(256, (g, t) => {
@@ -365,7 +557,6 @@ function criarPessoa(camisa, calca, pele, cabelo) {
   }
   bola(0.043, mPele, 0, 2.13, 0.25, corpo);
   caixa(0.12, 0.025, 0.02, 0x8a3b36, 0, 2.04, 0.232, corpo);
-  // membros com articulação (joelho e cotovelo)
   function membro(x, y, comp, r, mCima, mBaixo, ponta) {
     const a = new THREE.Group(); a.position.set(x, y, 0); corpo.add(a);
     capsula(r, comp - r, mCima, 0, -comp / 2, 0, a);
@@ -416,6 +607,32 @@ function animar(p, fase, f, noAr) {
   p.corpo.position.y = Math.abs(Math.cos(fase)) * f * 0.07;
 }
 
+// Animações de combate mais fluidas
+function animarCombate(p, tipo, progresso) {
+  // progresso de 0 a 1
+  const k = Math.sin(progresso * Math.PI); // curva suave
+  const [bd, be] = p.bracos;
+  if (tipo === 'soco') {
+    const lado = J.lado;
+    const braco = lado === 0 ? bd : be;
+    braco[0].rotation.x = -0.4 - k * 1.8;
+    braco[0].rotation.z = (lado === 0 ? -1 : 1) * k * 0.4;
+    braco[1].rotation.x = -0.3 - k * 1.2;
+    p.corpo.rotation.y = (lado === 0 ? 1 : -1) * k * 0.25;
+  } else if (tipo === 'chute') {
+    p.pernas[0][0].rotation.x = -0.3 - k * 1.6;
+    p.pernas[0][1].rotation.x = k * 0.9;
+    p.corpo.rotation.x = -k * 0.15;
+    bd[0].rotation.x = -0.8;
+    be[0].rotation.x = -0.8;
+  } else if (tipo === 'defesa') {
+    bd[0].rotation.x = -1.4;
+    bd[1].rotation.x = -1.6;
+    be[0].rotation.x = -1.4;
+    be[1].rotation.x = -1.6;
+  }
+}
+
 const matJeans = matTex(texJeans);
 const jogador = criarPessoa(matTex(texCamisa('#c62828', 'BR 10')), matJeans, peles[1], 0x1d120a);
 const meio = -C + TAMANHO * 4;
@@ -440,7 +657,6 @@ const TIPOS = {
   moto:      { nome: 'Moto', motor: 24, vmax: 50, grip: 8, massa: 0.35, meio: 0.8, raio: 0.5, aberto: 0.35 }
 };
 
-// peça subdividida, que pode ser amassada
 function lataria(c, l, a, p, m, y, z, forma) {
   const g = new THREE.BoxGeometry(l, a, p, 6, 3, 12), v = g.attributes.position;
   if (forma) for (let i = 0; i < v.count; i++) {
@@ -525,7 +741,6 @@ function criarCarro(cor, x, z, ang, tipo = 'sedan') {
   return g;
 }
 
-// ===== DEFORMAÇÃO (estilo BeamNG simplificado) =====
 function amassar(c, wx, wz, forca) {
   const dx = wx - c.position.x, dz = wz - c.position.z, sx = Math.sin(c.ang), sz = Math.cos(c.ang);
   const ix = dx * sz - dz * sx, iz = dx * sx + dz * sz;
@@ -547,7 +762,7 @@ function amassar(c, wx, wz, forca) {
   if (forca > 14) {
     c.torto = limitar(c.torto + sortear(-0.12, 0.12), -0.3, 0.3);
     const p = c.soltas.find(m => m.visible && m.position.z * iz > 0);
-    if (p) { // o para-choque se solta
+    if (p) {
       p.visible = false;
       const solta = malha(p.geometry, matPneu, wx, c.position.y + 1, wz);
       objeto(solta); solta.base = 0.15; lancar(solta, c, 0.5);
@@ -573,6 +788,8 @@ function impacto(c, wx, wz, forca) {
     if (forca > (c.tipo === 'moto' ? 11 : c.T.aberto ? 9 : 23)) ejetar(c, forca);
     else if (forca > 12) ferir((forca - 12) * 0.8);
   }
+  // conta batidas para missão
+  if (missaoAtiva && missaoAtual === 2 && transito.includes(c)) batidasMissao++;
 }
 
 const carros = [criarCarro(0xd32f2f, meio + 3.2, meio + 6, 0, 'esportivo'), criarCarro(0x111111, meio - 3.5, meio + 9, 0, 'moto')];
@@ -599,7 +816,7 @@ for (let i = 0; i < NUM_TRANSITO; i++) {
 }
 const todosCarros = [...carros, ...transito];
 
-// ===== CAIXOTES E CONES (objetos com física) =====
+// ===== OBJETOS =====
 const objetos = [];
 const geoCone = new THREE.ConeGeometry(0.35, 0.9, 10), matCone = mat(0xff6a00);
 function objeto(m) { Object.assign(m, { vx: 0, vy: 0, vz: 0, base: m.position.y - altura(m.position.x, m.position.z) }); objetos.push(m); }
@@ -636,7 +853,7 @@ for (let i = 0; i < NUM_PEDESTRES; i++) {
 }
 
 // ===== ANIMAIS =====
-const ANIMAIS = { // cor, comprimento, altura do corpo, largura, pernas, velocidade
+const ANIMAIS = {
   vaca: [0xf2efe8, 1.9, 0.9, 0.85, 0.75, 1], cavalo: [0x6d4023, 1.7, 0.75, 0.6, 1.05, 2],
   porco: [0xe89aa0, 1.1, 0.65, 0.65, 0.35, 1], ovelha: [0xe8e4d8, 1.1, 0.75, 0.75, 0.45, 1.2],
   cachorro: [0xb98545, 0.8, 0.35, 0.32, 0.4, 2.5], galinha: [0xffffff, 0.4, 0.3, 0.3, 0.22, 1]
@@ -663,7 +880,7 @@ function criarAnimal(tipo, x, z) {
   pedestres.push(g);
 }
 for (const [fx, fz] of fazendas) for (const tipo of ['vaca', 'cavalo', 'porco', 'ovelha', 'ovelha', 'galinha', 'galinha', 'cachorro']) criarAnimal(tipo, fx + sortear(-24, -8), fz + sortear(10, 40));
-for (let i = 0; i < 6; i++) criarAnimal('cachorro', -C + i * 2 * TAMANHO + 9, sortear(-C, C) );
+for (let i = 0; i < 6; i++) criarAnimal('cachorro', -C + i * 2 * TAMANHO + 9, sortear(-C, C));
 for (const p of pedestres) Object.assign(p, { fase: sortear(0, 6), caido: 0, vx: 0, vy: 0, vz: 0, hp: p.animal === 'vaca' || p.animal === 'cavalo' ? 180 : 100, medo: 0, raiva: 0, soco: 0 });
 
 // ===== MOEDAS =====
@@ -696,7 +913,6 @@ const ARMAS = [
   { nome: 'Espingarda', icone: '🧨', dano: 16, cd: 0.8, pente: 6, esp: 0.06, tiros: 8, tam: 0.85 },
   { nome: 'Fuzil', icone: '🎯', dano: 38, cd: 0.13, pente: 30, esp: 0.01, tiros: 1, auto: true, tam: 1 }
 ];
-// modelos das armas na mão direita
 ARMAS.forEach((a, i) => {
   a.mun = a.pente || 0; a.res = 0;
   if (!i) return;
@@ -725,19 +941,20 @@ function item(x, z, arma, cor) {
   else { caixa(0.9, 0.2, 0.15, m, 0, 0, 0, g); caixa(0.2, 0.4, 0.15, m, -0.25, -0.25, 0, g); }
   itens.push({ g, arma, espera: 0, visto: false });
 }
-item(...centroQuadra(7, 0), 1, 0xcc8844);            // praça
-item(...centroQuadra(3, 4), 2, 0xdddddd);            // beco entre prédios
-item(...centroQuadra(9, 9), 3, 0x66ccff);            // beco no outro lado
-item(fazendas[1][0] + 18, fazendas[1][1] - 14, 4, 0xff8844);   // atrás do celeiro
-item(fazendas[7][0] + 30, fazendas[7][1] - 9, 5, 0xff4444);    // atrás do silo distante
+item(...centroQuadra(7, 0), 1, 0xcc8844);
+item(...centroQuadra(3, 4), 2, 0xdddddd);
+item(...centroQuadra(9, 9), 3, 0x66ccff);
+item(fazendas[1][0] + 18, fazendas[1][1] - 14, 4, 0xff8844);
+item(fazendas[7][0] + 30, fazendas[7][1] - 9, 5, 0xff4444);
 item(-C - 3, C - 2, 2, 0xdddddd);
 for (const [i, j] of [[1, 2], [8, 3], [5, 8]]) item(...centroQuadra(i, j), 'colete', 0x3388ff);
 for (const [i, j] of [[2, 7], [6, 3], [10, 6]]) item(...centroQuadra(i, j), 'vida', 0x33dd55);
 for (const [fx, fz] of fazendas) item(fx + 8, fz - 8, 'vida', 0x33dd55);
 
-const comecou = () => el('inicio').style.display === 'none';
+const comecou = () => estado === 'jogando';
 const travar = () => { try { render.domElement.requestPointerLock()?.catch?.(() => {}); } catch (e) {} };
 function pausar(v) {
+  if (estado !== 'jogando') return;
   pausado = v; el('pausa').style.display = v ? 'flex' : 'none';
   for (const k in teclas) teclas[k] = false;
   atirando = mirando = false; abrirRoda(false);
@@ -756,6 +973,162 @@ function desenharRoda() {
   }).join('');
 }
 
+// ===== EVENTOS DE MENU =====
+el('btnNovo').onclick = () => {
+  el('menu').style.display = 'none';
+  el('criar').style.display = 'flex';
+  estado = 'criar';
+};
+el('btnControles').onclick = () => {
+  el('menu').style.display = 'none';
+  el('inicio').style.display = 'flex';
+};
+el('inicio').onclick = () => {
+  el('inicio').style.display = 'none';
+  el('menu').style.display = 'flex';
+};
+
+document.querySelectorAll('.hist-card').forEach(card => {
+  card.onclick = () => {
+    document.querySelectorAll('.hist-card').forEach(c => c.classList.remove('sel'));
+    card.classList.add('sel');
+    historiaEscolhida = +card.dataset.hist;
+  };
+});
+
+el('btnComecar').onclick = () => {
+  nomeJogador = el('nomeInput').value.trim() || 'Juca';
+  el('criar').style.display = 'none';
+  el('loading').style.display = 'flex';
+  estado = 'loading';
+  iniciarLoading();
+};
+
+function iniciarLoading() {
+  let p = 0;
+  const textos = ['Carregando cidade...', 'Gerando prédios...', 'Colocando carros...', 'Preparando pedestres...', 'Finalizando...'];
+  const interval = setInterval(() => {
+    p += sortear(8, 18);
+    if (p >= 100) {
+      p = 100;
+      clearInterval(interval);
+      setTimeout(() => {
+        el('loading').style.display = 'none';
+        iniciarCutscene();
+      }, 400);
+    }
+    el('loadFill').style.width = p + '%';
+    el('loadTxt').textContent = textos[Math.min(4, Math.floor(p / 20))];
+  }, 180);
+}
+
+// ===== CUTSCENE =====
+const cutFrases = [];
+function iniciarCutscene() {
+  estado = 'cutscene';
+  el('cutscene').style.display = 'block';
+  const h = historias[historiaEscolhida];
+  cutFrases.length = 0;
+  cutFrases.push(
+    `Esta é a história de ${nomeJogador}.`,
+    h.texto,
+    'A cidade nunca dorme. E ela não perdoa os fracos.',
+    'Moedas estão espalhadas pelas ruas e fazendas.',
+    'Armas escondidas esperam quem tiver coragem de procurar.',
+    'O Don está observando. Não decepcione.',
+    'Bem-vindo a Rua Livre.'
+  );
+  let idx = 0;
+  const txt = el('cutTexto');
+  function proxima() {
+    if (idx >= cutFrases.length) {
+      terminarCutscene();
+      return;
+    }
+    txt.style.opacity = 0;
+    setTimeout(() => {
+      txt.textContent = cutFrases[idx++];
+      txt.style.opacity = 1;
+      setTimeout(proxima, 3200);
+    }, 800);
+  }
+  proxima();
+
+  // câmera voando
+  let t = 0;
+  const cutCam = () => {
+    if (estado !== 'cutscene') return;
+    t += 0.008;
+    camera.position.set(Math.sin(t) * 180, 40 + Math.sin(t * 0.7) * 15, Math.cos(t) * 180);
+    camera.lookAt(0, 10, 0);
+    render.render(cena, camera);
+    requestAnimationFrame(cutCam);
+  };
+  cutCam();
+}
+
+function terminarCutscene() {
+  el('cutscene').style.display = 'none';
+  estado = 'jogando';
+  el('radar').style.display = 'block';
+  el('info').style.display = 'block';
+  el('missaoHUD').style.display = 'block';
+  travar();
+  iniciarMissao(0);
+}
+
+el('cutSkip').onclick = terminarCutscene;
+addEventListener('keydown', e => {
+  if (estado === 'cutscene' && e.code === 'Space') terminarCutscene();
+});
+
+// ===== MISSÕES =====
+function iniciarMissao(id) {
+  missaoAtual = id;
+  missaoAtiva = true;
+  batidasMissao = 0;
+  const m = missoes[id];
+  m.objetivos.forEach(o => o.feito = false);
+  atualizarHUDMissao();
+}
+function atualizarHUDMissao() {
+  if (!missaoAtiva || missaoAtual >= missoes.length) {
+    el('missaoHUD').style.display = 'none';
+    return;
+  }
+  const m = missoes[missaoAtual];
+  el('missTitulo').textContent = m.titulo;
+  el('missObjs').innerHTML = m.objetivos.map(o =>
+    `<div class="obj${o.feito ? ' feito' : ''}">${o.feito ? '✓' : '○'} ${o.txt}</div>`
+  ).join('');
+}
+function checarMissoes() {
+  if (!missaoAtiva || missaoAtual >= missoes.length) return;
+  const m = missoes[missaoAtual];
+  let mudou = false;
+  m.objetivos.forEach(o => {
+    if (!o.feito && o.check()) {
+      o.feito = true;
+      mudou = true;
+    }
+  });
+  if (mudou) atualizarHUDMissao();
+  if (m.objetivos.every(o => o.feito)) {
+    // missão completa
+    el('missaoCompleta').style.display = 'block';
+    setTimeout(() => el('missaoCompleta').style.display = 'none', 2000);
+    missaoAtiva = false;
+    setTimeout(() => {
+      if (missaoAtual + 1 < missoes.length) iniciarMissao(missaoAtual + 1);
+      else {
+        el('missaoHUD').style.display = 'none';
+        el('aviso').textContent = 'Todas as missões iniciais concluídas! Explore livremente.';
+      }
+    }, 2200);
+  }
+}
+
+// ===== CONTROLES JOGO =====
 addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
   if (!comecou() || e.repeat) return;
@@ -770,7 +1143,6 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { teclas[e.code] = false; if (e.code === 'KeyQ' || e.code === 'Tab') abrirRoda(false); });
 addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; atirando = mirando = false; });
-el('inicio').addEventListener('click', () => { el('inicio').style.display = 'none'; travar(); });
 el('voltar').addEventListener('click', () => pausar(false));
 render.domElement.addEventListener('mousedown', e => {
   if (!comecou() || pausado) return;
@@ -783,10 +1155,10 @@ addEventListener('contextmenu', e => e.preventDefault());
 let travado = false;
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement) travado = true;
-  else if (travado) { travado = false; if (!pausado) pausar(true); }
+  else if (travado) { travado = false; if (!pausado && comecou()) pausar(true); }
 });
 addEventListener('mousemove', e => {
-  if (pausado) return;
+  if (pausado || !comecou()) return;
   if (rodaAberta) {
     if (document.pointerLockElement) { rx = limitar(rx + e.movementX, -150, 150); ry = limitar(ry + e.movementY, -150, 150); }
     else { rx = e.clientX - innerWidth / 2; ry = e.clientY - innerHeight / 2; }
@@ -853,7 +1225,7 @@ function ejetar(c, forca) {
   ferir((forca - 7) * (c.T.aberto ? 1.7 : 1.1));
 }
 
-// ===== COMBATE =====
+// ===== COMBATE MELHORADO =====
 const efeitos = [];
 const geoLinha = new THREE.BoxGeometry(0.025, 0.025, 1), matLinha = new THREE.MeshBasicMaterial({ color: 0xffee99 });
 function efeito(x, y, z, fx, fy, fz) {
@@ -861,21 +1233,39 @@ function efeito(x, y, z, fx, fy, fz) {
   m.scale.z = Math.hypot(fx - x, fy - y, fz - z); m.lookAt(fx, fy, fz); m.t = 0.06; efeitos.push(m);
 }
 function machucar(p, dano, dx, dz, derruba) {
-  p.hp -= dano; p.medo = 8;
+  p.hp -= dano;
+  p.medo = 8;
   if (p.bravo && p.hp > 0) { p.raiva = 15; p.medo = 0; }
-  if (p.hp <= 0 || derruba) { p.caido = p.hp <= 0 ? 15 : 2.5; p.vx = dx * 6; p.vz = dz * 6; p.vy = 4; }
-  else { p.vx = p.vz = 0; if (!colide(p.position.x + dx * 0.4, p.position.z + dz * 0.4, 0.4)) { p.position.x += dx * 0.4; p.position.z += dz * 0.4; } }
+  // reação visual mais fluida
+  if (p.hp <= 0 || derruba) {
+    p.caido = p.hp <= 0 ? 15 : 2.5;
+    p.vx = dx * 6; p.vz = dz * 6; p.vy = 4;
+  } else {
+    p.vx = p.vz = 0;
+    // empurrão suave
+    if (!colide(p.position.x + dx * 0.5, p.position.z + dz * 0.5, 0.4)) {
+      p.position.x += dx * 0.5;
+      p.position.z += dz * 0.5;
+    }
+    // animação de hit
+    p.hitAnim = 0.4;
+  }
 }
 const assustar = () => { for (const p of pedestres) if (dist(p, jogador) < 45 && !p.raiva) p.medo = 7; };
 function golpear(chute) {
   if (J.cd > 0 || J.caido > 0 || J.morto) return;
   const a = ARMAS[J.arma].melee ? ARMAS[J.arma] : ARMAS[0];
-  J.cd = chute ? 0.7 : a.cd; J.golpe = 0.3; J.chute = chute; J.lado = a.modelo ? 0 : 1 - J.lado;
+  J.cd = chute ? 0.65 : a.cd;
+  J.golpe = chute ? 0.45 : 0.35;
+  J.chute = chute;
+  J.lado = a.modelo ? 0 : 1 - J.lado;
   jogador.rotation.y = camGiro;
   const sx = Math.sin(camGiro), sz = Math.cos(camGiro);
   for (const p of pedestres) {
     const dx = p.position.x - jogador.position.x, dz = p.position.z - jogador.position.z, d = Math.hypot(dx, dz);
-    if (p.caido <= 0 && d < (chute ? 2.3 : a.alcance) && (dx * sx + dz * sz) / (d || 1) > 0.5) machucar(p, chute ? 25 : a.dano, sx, sz, chute || a.dano > 30);
+    if (p.caido <= 0 && d < (chute ? 2.4 : a.alcance) && (dx * sx + dz * sz) / (d || 1) > 0.45) {
+      machucar(p, chute ? 28 : a.dano, sx, sz, chute || a.dano > 30);
+    }
   }
   for (const c of todosCarros) {
     const x = jogador.position.x + sx * 1.8, z = jogador.position.z + sz * 1.8;
@@ -917,7 +1307,7 @@ function usarArma() {
     }
     efeito(bx, by, bz, x, y, z);
   }
-  camAlt -= a.esp * 0.6 + 0.008; // coice
+  camAlt -= a.esp * 0.6 + 0.008;
   assustar();
 }
 
@@ -930,7 +1320,6 @@ function gravidade(o, dt) {
   o.noChao = o.position.y <= h + 0.02;
   if (o.position.y <= h) {
     o.position.y = h;
-    // seguindo a subida, o carro ganha velocidade vertical e pode saltar
     o.vy = limitar((h - antes) / dt, 0, 12);
   }
 }
@@ -939,8 +1328,8 @@ const batePredio = (x, z, ang, c) => [-c.T.meio, 0, c.T.meio].some(d => colide(x
 
 function fisicaCarro(c, dt, acel, lado, freio, turbo) {
   const T = c.T, sx = Math.sin(c.ang), sz = Math.cos(c.ang);
-  let frente = c.vx * sx + c.vz * sz;      // velocidade para frente
-  let lat = c.vx * sz - c.vz * sx;         // velocidade de lado (derrapagem)
+  let frente = c.vx * sx + c.vz * sz;
+  let lat = c.vx * sz - c.vz * sx;
   const antes = frente;
   const rural = c.position.x > BORDA && Math.abs(c.position.z) > 6 && Math.abs(c.position.x - XR) > 6 && Math.abs(c.position.x - XR2) > 6;
   if (c.noChao) {
@@ -951,12 +1340,11 @@ function fisicaCarro(c, dt, acel, lado, freio, turbo) {
     frente *= Math.exp(-(rural && c.tipo !== 'trator' ? 0.35 : 0.16) * dt);
     if (!acel && Math.abs(frente) < 3) frente *= Math.exp(-2 * dt);
     if (freio) frente -= Math.sign(frente) * Math.min(Math.abs(frente), 9 * dt);
-    // pneus têm um limite de aderência: acima dele o carro escorrega
     const atrito = (freio ? 6 : rural && c.tipo !== 'trator' ? 11 : 21) * dt;
     lat -= limitar(lat * (1 - Math.exp(-T.grip * dt)), -atrito, atrito);
     frente -= (altura(c.position.x + sx, c.position.z + sz) - altura(c.position.x - sx, c.position.z - sz)) / 2 * 10 * dt;
     frente = limitar(frente, -11, vmax);
-    c.volante += (lado - c.volante) * Math.min(1, (T.massa > 3 ? 2.5 : 4.5) * dt);   // direção pesada
+    c.volante += (lado - c.volante) * Math.min(1, (T.massa > 3 ? 2.5 : 4.5) * dt);
   }
   let giro = 0;
   if (c.noChao) {
@@ -968,7 +1356,6 @@ function fisicaCarro(c, dt, acel, lado, freio, turbo) {
   c.vz = sz * frente - sx * lat;
   if (!batePredio(c.position.x, c.position.z, ang, c)) c.ang = ang;
 
-  // suspensão: a carroceria rola nas curvas e mergulha na freada
   const moto = c.tipo === 'moto';
   const alvoRol = moto ? limitar(-giro * frente * 0.028, -0.7, 0.7) : limitar(giro * frente * 0.0065 / (T.aberto ? 3 : 1), -0.16, 0.16);
   const alvoArf = moto ? 0 : limitar(-(frente - antes) / Math.max(dt, 0.001) * 0.0045, -0.09, 0.09);
@@ -985,7 +1372,7 @@ function fisicaCarro(c, dt, acel, lado, freio, turbo) {
     if (!batePredio(nx, c.position.z, c.ang, c)) { c.position.x = nx; c.vz *= -0.2; c.vx *= 0.88; }
     else if (!batePredio(c.position.x, nz, c.ang, c)) { c.position.z = nz; c.vx *= -0.2; c.vz *= 0.88; }
     else { c.vx *= -0.22; c.vz *= -0.22; }
-    const forca = Math.hypot(c.vx - ax, c.vz - az);   // quanta velocidade foi perdida
+    const forca = Math.hypot(c.vx - ax, c.vz - az);
     if (forca > 6) {
       c.rolV += sortear(-1, 1); c.arfV += forca * 0.04;
       const salvo = [c.vx, c.vz]; c.vx = ax; c.vz = az;
@@ -1036,7 +1423,6 @@ function andar(dt) {
   const correndo = (teclas.ShiftLeft || teclas.ShiftRight) && !mirando;
   let ax = Math.sin(camGiro) * f - Math.cos(camGiro) * l, az = Math.cos(camGiro) * f + Math.sin(camGiro) * l;
   const n = Math.hypot(ax, az) || 1, v = f || l ? (correndo ? 12 : mirando ? 3.5 : 6) : 0;
-  // aceleração e inércia
   const k = Math.min(1, (fis.noChao ? 10 : 2) * dt);
   fis.vx += (ax / n * v - fis.vx) * k;
   fis.vz += (az / n * v - fis.vz) * k;
@@ -1060,21 +1446,22 @@ function andar(dt) {
   animar(jogador, fis.passo, Math.min(1, rapidez / 11), !fis.noChao);
   const a = ARMAS[J.arma], [bd, be] = jogador.bracos;
   if (mirando) jogador.rotation.y = camGiro;
-  if (!a.melee) { // segura a arma
+  if (!a.melee) {
     bd[0].rotation.x = mirando || J.cd > 0 ? -Math.PI / 2 + camAlt : -0.35; bd[1].rotation.x = mirando || J.cd > 0 ? 0 : -0.5;
     if (mirando && J.arma > 2) { be[0].rotation.x = -1.3 + camAlt; be[0].rotation.z = -0.5; }
-  } else if (mirando) jogador.bracos.forEach(([x, y]) => { x.rotation.x = -0.9; y.rotation.x = -1.9; }); // guarda
+  } else if (mirando) {
+    animarCombate(jogador, 'defesa', 1);
+  }
+  // animações de golpe mais fluidas
   if (J.golpe > 0) {
-    const k = Math.sin((1 - J.golpe / 0.3) * Math.PI);
-    if (J.chute) { jogador.pernas[0][0].rotation.x = -1.7 * k; jogador.pernas[0][1].rotation.x = 0; }
-    else if (a.modelo && a.melee) { bd[0].rotation.x = -2.6 + (1 - J.golpe / 0.3) * 2.2; bd[1].rotation.x = -0.3; }
-    else { const b = jogador.bracos[J.lado]; b[0].rotation.x = -1.6 * k; b[1].rotation.x = -1.6 * (1 - k); }
+    const progresso = 1 - J.golpe / (J.chute ? 0.45 : 0.35);
+    animarCombate(jogador, J.chute ? 'chute' : 'soco', progresso);
   }
 }
 
 function atualizarTransito(dt) {
   for (const c of transito) {
-    if (c.solto > 0 || c.vida <= 0) {           // depois de uma batida, desliza solto
+    if (c.solto > 0 || c.vida <= 0) {
       c.solto -= dt;
       fisicaCarro(c, dt, 0, 0, true, false);
       continue;
@@ -1132,8 +1519,17 @@ function atualizarPedestres(dt) {
       if (p.animal) p.rotation.z = Math.PI / 2; else p.rotation.x = v > 2 ? p.rotation.x + v * dt : -Math.PI / 2;
       if (p.caido <= 0) { p.rotation.x = p.rotation.z = 0; p.vx = p.vy = p.vz = 0; if (p.hp <= 0) { p.hp = 100; p.medo = p.raiva = 0; p.position.set(p.rota[0][0], altura(...p.rota[0]), p.rota[0][1]); } }
     } else {
+      // animação de hit
+      if (p.hitAnim > 0) {
+        p.hitAnim -= dt;
+        const k = Math.sin((1 - p.hitAnim / 0.4) * Math.PI);
+        if (!p.animal) {
+          p.corpo.rotation.x = -k * 0.3;
+          p.bracos[0][0].rotation.x = -0.8 - k * 0.5;
+        }
+      }
       let v = p.vel, dx = 0, dz = 0;
-      if (p.raiva > 0 && !carroAtual && !J.morto && perto < 35) { // revida
+      if (p.raiva > 0 && !carroAtual && !J.morto && perto < 35) {
         p.raiva -= dt; p.soco -= dt;
         dx = jogador.position.x - p.position.x; dz = jogador.position.z - p.position.z;
         v = perto > 1.4 ? 4.5 : 0;
@@ -1151,7 +1547,7 @@ function atualizarPedestres(dt) {
         } else mover(p, dx, dz, v, dt);
       }
       p.fase += dt * v * 2.5;
-      if (p.visible) {
+      if (p.visible && !(p.hitAnim > 0)) {
         if (p.animal) p.patas.forEach((q, i) => q.rotation.x = v ? Math.sin(p.fase + (i === 1 || i === 2 ? Math.PI : 0)) * 0.5 : 0);
         else {
           animar(p, p.fase, v > 3 ? 0.9 : v ? 0.45 : 0);
@@ -1194,7 +1590,7 @@ const alvoCam = new THREE.Vector3();
 function atualizarCamera(dt) {
   alvoCam.copy(jogador.position).y += 2.2;
   const g = camGiro;
-  if (mirando && !carroAtual && !J.morto && J.caido <= 0 && !ARMAS[J.arma].melee) { // por cima do ombro
+  if (mirando && !carroAtual && !J.morto && J.caido <= 0 && !ARMAS[J.arma].melee) {
     const dx = Math.sin(g) * Math.cos(camAlt), dy = -Math.sin(camAlt), dz = Math.cos(g) * Math.cos(camAlt);
     let x = jogador.position.x - dx * 2.8 - Math.cos(g) * 0.9, z = jogador.position.z - dz * 2.8 + Math.sin(g) * 0.9;
     if (colide(x, z, 0.1)) { x = jogador.position.x; z = jogador.position.z; }
@@ -1246,7 +1642,6 @@ function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
     ctx.strokeStyle = '#d4f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(jogador.position.x), Z(jogador.position.z)); ctx.lineTo(X(destino.x), Z(destino.z)); ctx.stroke();
     ponto(destino.x, destino.z, '#d4f', 6);
   }
-  // seta do jogador
   const a = carroAtual ? carroAtual.ang : jogador.rotation.y, px = X(jogador.position.x), pz = Z(jogador.position.z);
   ctx.fillStyle = '#f33'; ctx.beginPath();
   for (const [g, r] of [[0, 9], [2.5, 7], [-2.5, 7]]) ctx.lineTo(px + Math.sin(a + g) * r, pz + Math.cos(a + g) * r);
@@ -1273,7 +1668,6 @@ addEventListener('mouseup', e => {
   arrasto = null;
 });
 
-// objetos fixos distantes ficam escondidos para o jogo rodar leve
 const fixos = cena.children.filter(m => m.geometry && m !== ceu && (m.position.x || m.position.z) && !fumaca.includes(m) && !moedas.includes(m) && !objetos.includes(m) && Math.hypot(m.scale.x, m.scale.z) < 6 && !(m.geometry.parameters?.width > 100) && !(m.geometry.parameters?.radius > 50));
 let quadro = 0;
 function esconderLonge() {
@@ -1295,7 +1689,7 @@ function passoJogo(dt) {
       jogador.position.set(HOSPITAL[0], 0, HOSPITAL[1]); fis.vx = fis.vy = fis.vz = 0;
       for (const p of pedestres) p.raiva = p.medo = 0;
     }
-  } else if (J.caido > 0) { // arremessado
+  } else if (J.caido > 0) {
     J.caido -= dt;
     const o = { position: jogador.position, vx: fis.vx, vy: fis.vy, vz: fis.vz };
     const antes = Math.hypot(o.vx, o.vz), v = voar(o, dt, 0.25);
@@ -1307,7 +1701,7 @@ function passoJogo(dt) {
   } else if (carroAtual) {
     const c = carroAtual;
     fisicaCarro(c, dt, eixo('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'), eixo('KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'), teclas.Space, teclas.ShiftLeft || teclas.ShiftRight);
-    if (carroAtual) { // pode ter sido arremessado
+    if (carroAtual) {
       jogador.position.copy(c.position);
       if (c.T.aberto) {
         jogador.position.y += c.T.aberto - 0.25; jogador.position.x -= Math.sin(c.ang) * 0.4; jogador.position.z -= Math.cos(c.ang) * 0.4;
@@ -1356,24 +1750,27 @@ function passoJogo(dt) {
     }
   }
   if (destino && Math.hypot(destino.x - jogador.position.x, destino.z - jogador.position.z) < 6) destino = null;
+  checarMissoes();
 }
 render.setAnimationLoop(() => {
   let dt = Math.min(relogio.getDelta(), 0.033);
-  if (rodaAberta) dt *= 0.2; // câmera lenta na roda de armas
+  if (rodaAberta) dt *= 0.2;
   if (comecou() && !pausado) { passoJogo(dt); if (quadro++ % 20 === 0) esconderLonge(); }
-  const c = carroAtual, a = ARMAS[J.arma];
-  el('vel').textContent = c ? c.T.nome + ' · ' + Math.round(Math.hypot(c.vx, c.vz) * 3.6) + ' km/h' : '';
-  el('arma').textContent = a.icone + ' ' + a.nome + (a.pente ? '  ' + a.mun + ' / ' + a.res + (J.recarga ? ' (recarregando)' : '') : '');
-  el('hp').style.width = J.hp + '%'; el('colete').style.width = J.colete + '%';
-  el('barcarro').style.display = c ? 'flex' : 'none'; el('lataria').style.width = (c ? c.vida : 0) + '%';
-  el('sangue').style.opacity = Math.max(J.dor, J.hp < 25 ? 0.5 : 0);
-  el('mira').style.display = mirando && !c && !a.melee ? 'block' : 'none';
-  el('zona').textContent = jogador.position.x > BORDA ? 'Zona rural' : 'Cidade';
-  el('aviso').textContent = pegas === NUM_MOEDAS ? 'Você pegou todas as moedas! 🏆'
-    : c ? (c.vida <= 0 ? 'Motor quebrado! Aperte R' : '') : carroPerto() ? 'E: ' + carroPerto().T.nome : '';
-  atualizarCamera(dt);
-  if (!pausado) desenharMapa();
-  render.render(cena, camera);
+  if (estado === 'jogando') {
+    const c = carroAtual, a = ARMAS[J.arma];
+    el('vel').textContent = c ? c.T.nome + ' · ' + Math.round(Math.hypot(c.vx, c.vz) * 3.6) + ' km/h' : '';
+    el('arma').textContent = a.icone + ' ' + a.nome + (a.pente ? '  ' + a.mun + ' / ' + a.res + (J.recarga ? ' (recarregando)' : '') : '');
+    el('hp').style.width = J.hp + '%'; el('colete').style.width = J.colete + '%';
+    el('barcarro').style.display = c ? 'flex' : 'none'; el('lataria').style.width = (c ? c.vida : 0) + '%';
+    el('sangue').style.opacity = Math.max(J.dor, J.hp < 25 ? 0.5 : 0);
+    el('mira').style.display = mirando && !c && !a.melee ? 'block' : 'none';
+    el('zona').textContent = jogador.position.x > BORDA ? 'Zona rural' : 'Cidade';
+    el('aviso').textContent = pegas === NUM_MOEDAS ? 'Você pegou todas as moedas! 🏆'
+      : c ? (c.vida <= 0 ? 'Motor quebrado! Aperte R' : '') : carroPerto() ? 'E: ' + carroPerto().T.nome : '';
+    atualizarCamera(dt);
+    if (!pausado) desenharMapa();
+  }
+  if (estado === 'jogando' || estado === 'cutscene') render.render(cena, camera);
 });
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
