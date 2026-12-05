@@ -76,6 +76,18 @@
   .loja-item .preco { color:#5a5; font-weight:bold; }
   #lojaSair { margin-top:18px; width:100%; }
   #dinheiroHUD { position:fixed; top:12px; left:16px; color:#5a5; font-size:20px; text-shadow:0 0 6px #000; display:none; z-index:15; }
+
+   #pausa { justify-content:flex-start; padding-top:5vh; background:#000d; }
+#pTabs { display:flex; gap:6px; border-bottom:2px solid #444; margin-bottom:18px; }
+.pt { padding:10px 26px; font:bold 18px Arial; letter-spacing:3px; color:#aaa; cursor:pointer; }
+.pt:hover { color:#fff; } .pt.sel { background:#fff; color:#000; }
+.pp { display:none; min-width:min(900px,95vw); max-width:95vw; text-align:left; font-size:17px; line-height:1.7; }
+.pp .lin { display:flex; justify-content:space-between; padding:6px 14px; background:#0008; border-left:4px solid #555; margin:3px 0; cursor:pointer; }
+.pp .lin:hover, .pp .lin.sel { background:#fff; color:#000; border-color:#ffcc00; }
+.pp .lin.sem { opacity:.35; cursor:default; }
+#pp0 { text-align:center; }
+  
+
 </style>
 </head>
 <body>
@@ -136,18 +148,20 @@
   </div>
 </div>
 
-<div id="pausa"><h2>PAUSADO</h2><canvas id="grande" width="900" height="480"></canvas>
-  <div>Roda do mouse: zoom · Arraste: mover · Clique: marcar destino<br><b style="color:#ffcc00">N S I Z</b> contatos · <b>H</b> hospital · <b>D</b> delegacia · 🟡 objetivo · 🔴 inimigos · 🟠 lojas · 🟢 armas · 🟣 destino</div>
-  <button id="voltar">Continuar</button></div>
-<div id="inicio"><h1>CONTROLES</h1>
-  <p><b>A pé:</b> WASD andar · Shift correr · Espaço pular · E falar / veículo / entrar em prédios<br>
-  <b>Luta:</b> clique = combo · F chute · segure botão direito = guarda · guarda + Espaço = esquiva<br>
-  <b>Tiro:</b> botão direito mira · clique atira · R recarrega · Q/Tab roda de armas<br>
-  <b>Veículo:</b> Shift turbo · Espaço freio de mão · R conserta · E sair<br>
-  <b>Dentro de prédios:</b> ande e olhe em volta · E perto do dono = comprar/conversar · E na porta = sair<br>
-  <b>Missões:</b> entre no esconderijo marcado no mapa e aperte E perto do personagem<br>
-  <b>P</b> ou <b>Esc</b>: pausa com mapa</p>
-  <h2>Clique para voltar</h2></div>
+<div id="pausa">
+  <div id="pTabs"><span class="pt sel" data-a="0">MAPA</span><span class="pt" data-a="1">STATUS</span><span class="pt" data-a="2">ARMAS</span><span class="pt" data-a="3">CÂMERA</span><span class="pt" data-a="4">JOGO</span></div>
+  <div class="pp" id="pp0"><canvas id="grande" width="900" height="480"></canvas>
+    <div>Roda: zoom · Arraste: mover · Clique: marcar destino · <b style="color:#ffcc00">N S I Z</b> contatos · <b>H</b> hospital · <b>D</b> delegacia</div></div>
+  <div class="pp" id="pp1"></div>
+  <div class="pp" id="pp2"></div>
+  <div class="pp" id="pp3"></div>
+  <div class="pp" id="pp4">
+    <div class="lin" id="pjCont"><span>Continuar</span></div>
+    <div class="lin" id="pjSalvar"><span>Salvar jogo</span></div>
+    <div class="lin" id="pjSair"><span>Sair para o menu</span></div>
+    <button id="voltar" style="display:none">Continuar</button>
+  </div>
+</div>
 
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
