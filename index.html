@@ -22,64 +22,36 @@
   .fatia { position:absolute; width:130px; height:80px; margin:-40px -65px; background:#111c; color:#fff; border:2px solid #555; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:14px; }
   .fatia.sel { border-color:#fff; background:#357; } .fatia.sem { opacity:.35; }
   #inicio, #pausa { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; background:#000d; color:#fff; text-align:center; line-height:1.5; }
-  #inicio { cursor:pointer; } #pausa { display:none; }
+  #inicio { cursor:pointer; z-index:101; } #pausa { display:none; }
   #grande { border:2px solid #fff; border-radius:8px; cursor:crosshair; max-width:95vw; }
   button { font-size:18px; padding:8px 30px; margin-top:10px; cursor:pointer; border:none; border-radius:6px; background:#c62828; color:#fff; }
   button:hover { background:#e53935; }
 
-  #menu {
-    position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    background:linear-gradient(180deg,#0a0a12 0%,#1a1525 40%,#0d1a2a 100%);
-    color:#fff; z-index:100; overflow:hidden;
-  }
-  #menu::before {
-    content:''; position:absolute; inset:0;
-    background:radial-gradient(ellipse at 30% 20%,rgba(200,40,40,.25),transparent 50%),
-               radial-gradient(ellipse at 70% 80%,rgba(40,80,180,.2),transparent 50%);
-    pointer-events:none;
-  }
-  .logo {
-    font-size:72px; font-weight:900; letter-spacing:6px; margin-bottom:8px;
-    text-shadow:0 0 30px #c62828, 0 4px 0 #500; color:#fff;
-    animation:logoPulse 3s ease-in-out infinite;
-  }
-  @keyframes logoPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.03)} }
-  .subtitulo { font-size:22px; color:#aaa; margin-bottom:40px; letter-spacing:3px; }
-  .menu-btn {
-    width:280px; padding:16px; margin:8px; font-size:20px; font-weight:bold;
-    background:linear-gradient(90deg,#8b1a1a,#c62828); border:2px solid #ff5555;
-    border-radius:8px; color:#fff; cursor:pointer; transition:.2s;
-    box-shadow:0 4px 15px rgba(200,40,40,.4);
-  }
-  .menu-btn:hover { transform:scale(1.05); box-shadow:0 6px 25px rgba(200,40,40,.7); }
-  .menu-btn.secundario { background:linear-gradient(90deg,#222,#444); border-color:#666; box-shadow:none; }
-  .creditos { position:absolute; bottom:20px; font-size:13px; color:#555; }
+  /* ===== MENU INICIAL ===== */
+  #menu { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#06060c; color:#fff; z-index:100; overflow:hidden; }
+  #menuBg { position:absolute; inset:0; width:100%; height:100%; }
+  #menu::after { content:''; position:absolute; inset:0; box-shadow:inset 0 0 220px #000; pointer-events:none; z-index:3; }
+  #menu .centro { position:relative; z-index:4; display:flex; flex-direction:column; align-items:center; }
+  .selo { letter-spacing:7px; font-size:13px; color:#ff7b7b; margin-bottom:4px; opacity:.9; text-shadow:0 0 10px #c62828; }
+  .logo { font-size:80px; font-weight:900; letter-spacing:8px; margin-bottom:4px; color:#fff; text-shadow:0 0 36px #c62828, 0 5px 0 #600, 0 0 4px #000; animation:logoPulse 3s ease-in-out infinite; }
+  @keyframes logoPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.025)} }
+  .subtitulo { font-size:22px; color:#ccc; margin-bottom:34px; letter-spacing:9px; text-shadow:0 0 8px #000; }
+  .menu-btn { width:300px; padding:15px; margin:7px; font-size:19px; font-weight:bold; letter-spacing:2px; background:linear-gradient(90deg,#7d1616,#c62828); border:2px solid #ff5555; border-radius:6px; color:#fff; cursor:pointer; transition:.18s; box-shadow:0 4px 18px rgba(200,40,40,.45); }
+  .menu-btn:hover { transform:translateX(8px) scale(1.04); box-shadow:0 6px 28px rgba(255,60,60,.75); }
+  .menu-btn.secundario { background:linear-gradient(90deg,#1c1c24,#3a3a46); border-color:#777; box-shadow:0 4px 14px #0008; }
+  .creditos { position:absolute; bottom:16px; z-index:4; font-size:13px; color:#888; letter-spacing:1px; }
 
-  #criar {
-    position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
-    background:#0a0a12; color:#fff; z-index:90;
-  }
+  #criar { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; background:#0a0a12; color:#fff; z-index:90; }
   #criar h2 { font-size:32px; margin-bottom:20px; }
-  #criar input {
-    font-size:22px; padding:12px 20px; width:320px; border:2px solid #c62828;
-    border-radius:8px; background:#111; color:#fff; text-align:center; outline:none;
-  }
+  #criar input { font-size:22px; padding:12px 20px; width:320px; border:2px solid #c62828; border-radius:8px; background:#111; color:#fff; text-align:center; outline:none; }
   .historias { display:flex; gap:16px; margin:30px 0; flex-wrap:wrap; justify-content:center; max-width:900px; }
-  .hist-card {
-    width:240px; padding:20px; background:#16161f; border:2px solid #333; border-radius:12px;
-    cursor:pointer; transition:.2s; text-align:left;
-  }
+  .hist-card { width:240px; padding:20px; background:#16161f; border:2px solid #333; border-radius:12px; cursor:pointer; transition:.2s; text-align:left; }
   .hist-card:hover, .hist-card.sel { border-color:#c62828; background:#1f1520; transform:translateY(-4px); }
   .hist-card h3 { margin:0 0 8px; color:#ff5555; }
   .hist-card p { margin:0; font-size:14px; color:#bbb; line-height:1.4; }
 
-  #loading {
-    position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
-    background:#0a0a12; color:#fff; z-index:80;
-  }
-  .load-bar {
-    width:400px; height:8px; background:#222; border-radius:4px; overflow:hidden; margin-top:30px;
-  }
+  #loading { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; background:#0a0a12; color:#fff; z-index:80; }
+  .load-bar { width:400px; height:8px; background:#222; border-radius:4px; overflow:hidden; margin-top:30px; }
   .load-fill { height:100%; width:0%; background:linear-gradient(90deg,#c62828,#ff5555); transition:width .3s; }
   .load-txt { margin-top:16px; font-size:16px; color:#aaa; }
 
@@ -92,59 +64,33 @@
   #titulao { position:fixed; left:0; right:0; top:30%; z-index:68; text-align:center; font:bold 52px Impact,'Arial Black'; color:#ffcc00; text-shadow:3px 3px 0 #000; pointer-events:none; opacity:0; transition:opacity .4s; }
   #titulao small { display:block; font-size:22px; color:#fff; }
   #acerto { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); color:#f44; font-size:30px; opacity:0; pointer-events:none; }
-  #missaoHUD {
-    position:fixed; top:52px; left:16px; max-width:320px; color:#fff;
-    text-shadow:0 0 6px #000; font-size:15px; display:none; z-index:10;
-  }
+  #missaoHUD { position:fixed; top:52px; left:16px; max-width:320px; color:#fff; text-shadow:0 0 6px #000; font-size:15px; display:none; z-index:10; }
   #missaoHUD .titulo { font-size:18px; color:#ffcc00; margin-bottom:4px; }
-  #missaoHUD .obj { margin:3px 0; }
-  #missaoHUD .obj.feito { color:#5a5; text-decoration:line-through; }
-  #missaoCompleta {
-    position:fixed; top:40%; left:50%; transform:translate(-50%,-50%);
-    font-size:36px; color:#ffcc00; text-shadow:0 0 20px #000; display:none;
-    animation:pop 1.5s ease-out forwards; z-index:50;
-  }
-  @keyframes pop { 0%{opacity:0;transform:translate(-50%,-50%) scale(.5)} 30%{opacity:1;transform:translate(-50%,-50%) scale(1.1)} 100%{opacity:0;transform:translate(-50%,-50%) scale(1)} }
+  #procurado { position:fixed; top:12px; left:50%; transform:translateX(-50%); font-size:28px; color:#ff2222; text-shadow:0 0 10px #000; letter-spacing:4px; display:none; z-index:20; }
 
-  /* Procurado */
-  #procurado {
-    position:fixed; top:12px; left:50%; transform:translateX(-50%);
-    font-size:28px; color:#ff2222; text-shadow:0 0 10px #000; letter-spacing:4px;
-    display:none; z-index:20;
-  }
-
-  /* Loja UI */
-  #lojaUI {
-    position:fixed; inset:0; display:none; background:#000a; z-index:60;
-    align-items:center; justify-content:center; flex-direction:column; color:#fff;
-  }
-  #lojaPainel {
-    background:#1a1a22; border:2px solid #555; border-radius:12px; padding:24px 32px;
-    min-width:340px; max-width:420px; max-height:85vh; overflow:auto;
-  }
+  #lojaUI { position:fixed; inset:0; display:none; background:#000a; z-index:60; align-items:center; justify-content:center; flex-direction:column; color:#fff; }
+  #lojaPainel { background:#1a1a22; border:2px solid #555; border-radius:12px; padding:24px 32px; min-width:340px; max-width:420px; max-height:85vh; overflow:auto; }
   #lojaPainel h2 { margin:0 0 16px; color:#ffcc00; text-align:center; }
-  .loja-item {
-    display:flex; justify-content:space-between; align-items:center;
-    padding:10px 0; border-bottom:1px solid #333; cursor:pointer;
-  }
+  .loja-item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #333; cursor:pointer; }
   .loja-item:hover { background:#2a2a35; }
   .loja-item .preco { color:#5a5; font-weight:bold; }
   #lojaSair { margin-top:18px; width:100%; }
-  #dinheiroHUD {
-    position:fixed; top:12px; left:16px; color:#5a5; font-size:20px;
-    text-shadow:0 0 6px #000; display:none; z-index:15;
-  }
+  #dinheiroHUD { position:fixed; top:12px; left:16px; color:#5a5; font-size:20px; text-shadow:0 0 6px #000; display:none; z-index:15; }
 </style>
 </head>
 <body>
 <!-- MENU PRINCIPAL -->
 <div id="menu">
-  <div class="logo">RUA LIVRE</div>
-  <div class="subtitulo">SANGUE E ASFALTO</div>
-  <button class="menu-btn" id="btnNovo">NOVO JOGO</button>
-  <button class="menu-btn secundario" id="btnContinuar">CONTINUAR</button>
-  <button class="menu-btn secundario" id="btnControles">CONTROLES</button>
-  <div class="creditos">v7.0 · 10 missões · Mapa gigante · Hospital · Delegacia</div>
+  <canvas id="menuBg"></canvas>
+  <div class="centro">
+    <div class="selo">PORTO BRASA · CAPÍTULO 1</div>
+    <div class="logo">RUA LIVRE</div>
+    <div class="subtitulo">SANGUE E ASFALTO</div>
+    <button class="menu-btn" id="btnNovo">▶ NOVO JOGO</button>
+    <button class="menu-btn secundario" id="btnContinuar">CONTINUAR</button>
+    <button class="menu-btn secundario" id="btnControles">CONTROLES</button>
+  </div>
+  <div class="creditos">v8.0 · 10 missões · Mapa gigante · Cidade, vilas, morro, praia e fazendas · Cadeia · Interiores</div>
 </div>
 
 <!-- CRIAR PERSONAGEM -->
@@ -178,7 +124,6 @@
 <div id="info"><b id="zona"></b><br><b id="arma"></b><br>Moedas: <b id="moedas">0</b> / <b id="total">0</b><br><b id="vel"></b></div>
 <div id="aviso"></div><div id="mira"></div><div id="sangue"></div><div id="roda"></div><div id="morte">VOCÊ MORREU</div>
 <div id="missaoHUD"><div class="titulo" id="missTitulo"></div><div id="missObjs"></div></div>
-<div id="missaoCompleta">MISSÃO CONCLUÍDA</div>
 <div id="procurado"></div>
 <div id="dinheiroHUD">$ <span id="dinheiroVal">500</span></div>
 
@@ -187,7 +132,7 @@
   <div id="lojaPainel">
     <h2 id="lojaNome">Loja</h2>
     <div id="lojaItens"></div>
-    <button id="lojaSair">Sair da loja</button>
+    <button id="lojaSair">Fechar</button>
   </div>
 </div>
 
@@ -195,10 +140,11 @@
   <div>Roda do mouse: zoom · Arraste: mover · Clique: marcar destino<br><b style="color:#ffcc00">N S I Z</b> contatos · <b>H</b> hospital · <b>D</b> delegacia · 🟡 objetivo · 🔴 inimigos · 🟠 lojas · 🟢 armas · 🟣 destino</div>
   <button id="voltar">Continuar</button></div>
 <div id="inicio"><h1>CONTROLES</h1>
-  <p><b>A pé:</b> WASD andar · Shift correr · Espaço pular · E falar / veículo / loja<br>
+  <p><b>A pé:</b> WASD andar · Shift correr · Espaço pular · E falar / veículo / entrar em prédios<br>
   <b>Luta:</b> clique = combo · F chute · segure botão direito = guarda · guarda + Espaço = esquiva<br>
   <b>Tiro:</b> botão direito mira · clique atira · R recarrega · Q/Tab roda de armas<br>
   <b>Veículo:</b> Shift turbo · Espaço freio de mão · R conserta · E sair<br>
+  <b>Dentro de prédios:</b> ande e olhe em volta · E perto do dono = comprar/conversar · E na porta = sair<br>
   <b>Missões:</b> entre no esconderijo marcado no mapa e aperte E perto do personagem<br>
   <b>P</b> ou <b>Esc</b>: pausa com mapa</p>
   <h2>Clique para voltar</h2></div>
@@ -211,61 +157,64 @@
 import * as THREE from 'three';
 
 // ===== CONFIG =====
-const QUADRAS = 15;
-const TAMANHO = 42;
-const RUA = 13;
-const LARG_RURAL = 1450;
-const GRAVIDADE = 24;
-const NUM_PEDESTRES = 110;
-const NUM_TRANSITO = 28;
-const NUM_MOEDAS = 80;
+const QUADRAS = 15, TAMANHO = 42, RUA = 13, LARG_RURAL = 1700, GRAVIDADE = 24;
+const NUM_PEDESTRES = 110, NUM_TRANSITO = 28, NUM_MOEDAS = 110;
+const C = QUADRAS * TAMANHO / 2, BORDA = C + RUA / 2, FIM = BORDA + LARG_RURAL, ALT = 640;
+const XR = BORDA + 260, XR2 = BORDA + 640, XR3 = BORDA + 1100, XR4 = BORDA + 1500;
+const ESTRADAS = [XR, XR2, XR3, XR4], EST_EW = [0, 440, -440];
+const ZE_POS = [BORDA + 215, -40];
+const VILAS = [
+  { id: 'esperanca', nome: 'Vila Esperança', x: BORDA + 420, z: 440, r: 85 },
+  { id: 'judas', nome: 'São Judas', x: BORDA + 900, z: -440, r: 85 }
+];
+const MORRO = { nome: 'Morro do Corvo', x: BORDA + 450, z: -530, r: 80 };
+const LAGOA = { nome: 'Lagoa Verde', x: BORDA + 1300, z: 330, r: 55 };
 
-const C = QUADRAS * TAMANHO / 2;
-const BORDA = C + RUA / 2;
-const FIM = BORDA + LARG_RURAL;
-const XR = BORDA + 260, XR2 = BORDA + 640, XR3 = BORDA + 1100;
-// ===== LIMITES IRREGULARES =====
-const onda = t => (Math.sin(t * 0.031) + Math.sin(t * 0.083 + 1.7) * 0.6) / 1.6;
-const oeste = z => -BORDA - 26 - 16 * onda(z);          // praia e mar
-const leste = z => FIM - 28 + 20 * onda(z + 77);
-const norte = x => BORDA + 28 + 20 * onda(x + 100);     // serra
-const sul = x => BORDA + 28 + 20 * onda(x + 523);
-const foraDe = (x, z) => Math.max(z - sul(x), -z - norte(x), x - leste(z));
-
+const limitar = THREE.MathUtils.clamp;
+const suave = t => { t = limitar(t, 0, 1); return t * t * (3 - 2 * t); };
 const sortear = (a, b) => a + Math.random() * (b - a);
 const escolher = l => l[Math.floor(Math.random() * l.length)];
-const limitar = THREE.MathUtils.clamp;
 const el = id => document.getElementById(id);
 let cena_ = false; // há uma cutscene em andamento
-const suave = t => { t = limitar(t, 0, 1); return t * t * (3 - 2 * t); };
+const grupos = [], roupas = {}; // grupos: casas e palmeiras escondidas por distância
+
+// ===== LIMITES IRREGULARES =====
+const onda = t => (Math.sin(t * 0.031) + Math.sin(t * 0.083 + 1.7) * 0.6) / 1.6;
+const oeste = z => -BORDA - 60 - 16 * onda(z);          // praia e mar
+const leste = z => FIM - 28 + 20 * onda(z + 77);
+const baseZ = x => BORDA + 28 + (ALT - BORDA - 28) * suave((x - BORDA) / 260);   // a ilha alarga para leste
+const norte = x => baseZ(x) + 20 * onda(x + 100);     // serra
+const sul = x => baseZ(x) + 20 * onda(x + 523);
+const foraDe = (x, z) => Math.max(z - sul(x), -z - norte(x), x - leste(z));
+const PIER_Z = -120, PIER_X1 = oeste(PIER_Z) - 40;
+const mataK = (x, z) => limitar(onda(x * 0.5 + z * 0.37 + 50) * 3 + 0.4, 0, 1);   // 0 campo aberto, 1 mata fechada
 
 // ===== ESTADO =====
 let estado = 'menu';
 let nomeJogador = 'Juca';
 let historiaEscolhida = 0;
-
-// Dinheiro
 let dinheiro = 500;
-
-// Procurado
-let procurado = 0;          // 0 a 5
-let tempoProcurado = 0;     // tempo sem crime para baixar
-let ultimoCrime = 0;
-
-// Dia / Noite
-let hora = 10;              // 0 a 24
-const VELOCIDADE_TEMPO = 0.012; // quanto a hora avança por segundo real
+let procurado = 0, tempoProcurado = 0, ultimoCrime = 0;
+let hora = 10;
+const VELOCIDADE_TEMPO = 0.012;
 
 // ===== RELEVO =====
 function altura(x, z) {
   const o = oeste(z);
+  if (Math.abs(z - PIER_Z) < 2.5 && x > PIER_X1 && x < o + 6) return 0.55 * suave((o + 6 - x) / 6);   // píer
   if (x < o) return -Math.min(4, (o - x) * 0.3);
   let h = 0;
   if (x > BORDA) {
     h = Math.max(0, Math.sin(x * 0.035) * Math.cos(z * 0.04) * 7 + Math.sin(x * 0.011 + z * 0.017) * 6 + 2);
-    h *= suave((x - BORDA) / 50) * suave((Math.abs(z) - 8) / 30);
-    for (const r of [XR, XR2, XR3]) h *= suave((Math.abs(x - r) - 8) / 30);
-    h *= suave((Math.hypot(x - BORDA - 215, z + 40) - 14) / 20);
+    h *= suave((x - BORDA) / 50);
+    for (const z0 of EST_EW) h *= suave((Math.abs(z - z0) - 8) / 30);
+    for (const r of ESTRADAS) h *= suave((Math.abs(x - r) - 8) / 30);
+    h *= suave((Math.hypot(x - ZE_POS[0], z - ZE_POS[1]) - 14) / 20);
+    for (const v of VILAS) h *= suave((Math.hypot(x - v.x, z - v.z) - v.r) / 30);
+    const dm = Math.hypot(x - MORRO.x, z - MORRO.z);
+    if (dm < MORRO.r + 25) h += 26 * suave(1 - dm / (MORRO.r + 25));       // morro da favela
+    const dl = Math.hypot(x - LAGOA.x, z - LAGOA.z);
+    if (dl < LAGOA.r + 14) { const w = suave((LAGOA.r + 14 - dl) / 14); h = h * (1 - w) - 2.2 * w; }   // lagoa
   }
   const f = foraDe(x, z);
   if (f > -2) h += suave((f + 2) / 55) * 40 * (0.75 + 0.25 * onda(x * 2 + z));
@@ -293,8 +242,6 @@ sol.shadow.mapSize.set(2048, 2048);
 sol.shadow.bias = -0.0005;
 Object.assign(sol.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, far: 250 });
 cena.add(sol, sol.target);
-
-// Luz ambiente extra para noite
 const ambNoite = new THREE.AmbientLight(0x2244aa, 0);
 cena.add(ambNoite);
 
@@ -330,6 +277,7 @@ const texMadeira = textura(128, (g, t) => {
   ruido(g, t, '#8b5a2b', ['#7a4d24', '#9c6a38'], 800, 3);
   g.fillStyle = '#4a2e14'; for (let x = 0; x < t; x += 21) g.fillRect(x, 0, 2, t);
 });
+const texPiso = textura(128, (g, t) => { ruido(g, t, '#a07040', ['#8f6234', '#b07c4c'], 700, 3); g.fillStyle = '#5a3a1a'; for (let y = 0; y < t; y += 16) g.fillRect(0, y, t, 2); }, 6, 5);
 function texFachada(parede, vidro) {
   return textura(128, (g, t) => {
     ruido(g, t, parede, ['rgba(0,0,0,.08)', 'rgba(255,255,255,.08)'], 900, 3);
@@ -370,6 +318,17 @@ function plano(l, p, material, x, y, z) {
   m.rotation.x = -Math.PI / 2;
   return m;
 }
+function faixaTex(l, p, tex, x, z, rot) { // plano com textura repetida na escala certa
+  const t = tex.clone(); t.repeat.set(l / 8, p / 8); t.needsUpdate = true;
+  const m = plano(l, p, matTex(t, { roughness: 0.9 }), x, 0.09, z); if (rot) m.rotation.z = rot; return m;
+}
+function etiqueta(txt, cor = '#fff', fundo = '#222') {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = fundo; g.fillRect(0, 0, 256, 64); g.strokeStyle = cor; g.lineWidth = 4; g.strokeRect(3, 3, 250, 58);
+  g.fillStyle = cor; g.font = 'bold 28px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 34, 240);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const placa = (txt, w, h, x, y, z, pai, cor, fundo) => malha(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: etiqueta(txt, cor, fundo) }), x, y, z, pai, false);
 
 // céu
 const texCeu = textura(512, (g, t) => {
@@ -399,7 +358,7 @@ function solido(x, z, l, p, h = 3) {
     }
 }
 function colide(x, z, r) {
-  if (x < oeste(z) + r || x > leste(z) - r || z > sul(x) - r || z < -norte(x) + r) return true;
+  if ((x < oeste(z) + r && !(Math.abs(z - PIER_Z) < 2.2 && x > PIER_X1)) || x > leste(z) - r || z > sul(x) - r || z < -norte(x) + r) return true;
   for (let i = Math.floor((x - r) / 20); i <= Math.floor((x + r) / 20); i++)
     for (let j = Math.floor((z - r) / 20); j <= Math.floor((z + r) / 20); j++)
       for (const s of grade.get(i + ',' + j) || [])
@@ -457,14 +416,48 @@ matPraca.map.repeat.set(6, 6);
 // Postes: só 4 luzes reais, que seguem os postes mais próximos
 const postesLuz = [];
 const luzesRua = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffdd88, 0, 30, 1.6); cena.add(l); return l; });
-// quadras reservadas para esconderijos e lojas
-const RESERVADOS = new Set(['4,4', '7,5', '1,8', '2,3', '5,1', '8,6', '4,8', '6,4', '9,7']);
+// quadras reservadas para esconderijos, lojas e prédios com interior
+const RESERVADOS = new Set(['4,4', '7,5', '1,8', '2,3', '5,1', '8,6', '4,8', '6,4', '9,7', '10,3', '3,10', '11,9', '12,5', '6,12', '0,5']);
+
+// ----- cadeia (quadra 12,12) -----
+const JI = 12, JJ = 12;
+const JX = -C + JI * TAMANHO + TAMANHO / 2, JZ = -C + JJ * TAMANHO + TAMANHO / 2;
+const CELA = [JX, JZ - 10];
+function construirCadeia(x, z) {
+  const concreto = mat(0x8c8d88, { map: texCalcada }), ferro = mat(0x3a3f45, { metalness: 0.7 });
+  const bloco = (dx, dz, l, p, h = 5, m = concreto) => { caixa(l, h, p, m, x + dx, h / 2, z + dz); solido(x + dx, z + dz, l, p, h); };
+  caixa(25, 0.05, 25, mat(0x6f716d), x, 0.12, z, cena, false);                 // piso
+  bloco(0, -13, 26, 0.8); bloco(-13, 0, 0.8, 26); bloco(13, 0, 0.8, 26);      // muro
+  bloco(-8, 13, 10, 0.8); bloco(8, 13, 10, 0.8);                               // portão ao sul (vão de 6)
+  caixa(6.8, 1.2, 0.8, concreto, x, 5.6, z + 13);
+  caixa(6, 0.8, 0.3, mat(0x111111, { emissive: 0x1e55b3, emissiveIntensity: 0.7 }), x, 5.6, z + 13.5);
+  placa('PENITENCIÁRIA', 6, 0.8, x, 5.6, z + 13.7, cena, '#fff', '#1e55b3');
+  // bloco das celas
+  bloco(-11, -8, 0.6, 10, 4.6); bloco(11, -8, 0.6, 10, 4.6);
+  bloco(-6.25, -3, 9.5, 0.6, 4.6); bloco(6.25, -3, 9.5, 0.6, 4.6);             // entrada de 3 m no centro
+  caixa(22.8, 0.5, 10.8, matTelhado, x, 4.85, z - 8);
+  for (const dx of [-6, -2, 2, 6]) bloco(dx, -10.3, 0.3, 4.6, 4.6);
+  let x0 = -10.6;
+  const grade_ = (a, b) => { if (b - a > 0.1) bloco((a + b) / 2, -8, b - a, 0.2, 3.2, ferro); };
+  for (const c of [-8, -4, 0, 4, 8]) {
+    grade_(x0, c - 1.2); x0 = c + 1.2;
+    caixa(1.8, 0.5, 0.9, mat(0x6b6f75), x + c, 0.5, z - 11.5); caixa(1.7, 0.12, 0.85, mat(0xb0a58a), x + c, 0.8, z - 11.5);
+    caixa(0.5, 0.5, 0.5, mat(0xdddddd), x + c + 1.5, 0.25, z - 11.6); solido(x + c, z - 11.5, 1.8, 0.9, 0.8);
+  }
+  grade_(x0, 10.6);
+  // pátio
+  for (const dx of [-6, 6]) { caixa(2.5, 0.6, 0.7, matTronco, x + dx, 0.3, z + 6); solido(x + dx, z + 6, 2.5, 0.7, 0.6); }
+  caixa(0.15, 3.4, 0.15, matPoste, x + 8, 1.7, z + 10); caixa(1.4, 0.9, 0.1, matBranco, x + 8, 3.3, z + 9.7);
+  for (const s of [-1, 1]) { bloco(s * 11.2, 11.2, 3, 3, 8); caixa(4, 0.5, 4, matTelhado, x + s * 11.2, 8.3, z + 11.2); }  // guaritas
+}
+
 for (let i = 0; i < QUADRAS; i++) for (let j = 0; j < QUADRAS; j++) {
   const cx = -C + i * TAMANHO + TAMANHO / 2, cz = -C + j * TAMANHO + TAMANHO / 2;
   const lado = TAMANHO - RUA;
   const praca = (i + j * 3) % 7 === 0;
   caixa(lado, 0.2, lado, matCalc, cx, 0, cz, cena, false);
-  if (RESERVADOS.has(i + ',' + j)) {
+  if (i === JI && j === JJ) construirCadeia(JX, JZ);
+  else if (RESERVADOS.has(i + ',' + j)) {
     for (const dx of [-6, 6]) predio(cx + dx, cz - 7, 10, 10, sortear(9, 20));
     for (const dx of [-10.8, 10.8]) predio(cx + dx, cz + 6.8, 6.8, 12.6, sortear(8, 15));
   } else if (praca) {
@@ -482,38 +475,253 @@ for (let i = 0; i < QUADRAS; i++) for (let j = 0; j < QUADRAS; j++) {
   solido(px, pz, 0.4, 0.4);
 }
 
-// ===== ZONA RURAL =====
-// um terreno único cobre o mundo todo: praia, campos e serra
-const TX1 = -BORDA - 120, TX2 = FIM + 90, TZ = BORDA + 130;
-const geoChao = new THREE.PlaneGeometry(TX2 - TX1, TZ * 2, 390, 150);
+// ===== LOJAS E INTERIORES EXPLORÁVEIS =====
+const lojas = [];
+const comprar = (nome, preco, acao) => ({ nome, preco, acao });
+const curar = n => () => { J.hp = Math.min(100, J.hp + n); };
+const dono = (nome, roupa, cabelo, tipo, fala) => ({ nome, roupa, cabelo, tipo, fala });
+const DEF = {
+  armas: { nome: 'Ammunation', tipo: 'armas', cor: 0x8b0000, mapa: 1, clientes: 1, dono: dono('Tony', '#37474f', 0x111111, 'homem', ['Aqui tem de tudo, menos garantia.', 'Sem fiado e sem perguntas.']), itens: [
+    comprar('Taco', 120, () => darArma(1, 0)), comprar('Pistola 9mm', 900, () => darArma(2, 36)),
+    comprar('Submetralhadora', 2400, () => darArma(3, 90)), comprar('Espingarda', 3000, () => darArma(4, 24)),
+    comprar('Fuzil de assalto', 5500, () => darArma(5, 120)),
+    comprar('Munição Pistola (+24)', 80, () => { ARMAS[2].res += 24; }), comprar('Munição SMG (+60)', 150, () => { ARMAS[3].res += 60; }),
+    comprar('Munição Espingarda (+12)', 120, () => { ARMAS[4].res += 12; }), comprar('Munição Fuzil (+60)', 200, () => { ARMAS[5].res += 60; }),
+    comprar('Colete Balístico', 250, () => { J.colete = 100; })] },
+  conveniencia: { nome: '24/7', tipo: 'conveniencia', cor: 0x2266aa, mapa: 1, clientes: 2, dono: dono('Marcos', '#1565c0', 0x222222, 'homem', ['Bem-vindo ao 24/7. Aqui nunca fecha.', 'Tá com fome? Tem lanche novo.']), itens: [
+    comprar('Kit Médico (vida cheia)', 60, curar(100)), comprar('Lanche (+30 vida)', 25, curar(30)), comprar('Energético (+15 vida)', 15, curar(15))] },
+  oficina: { nome: 'Mecânica', tipo: 'oficina', cor: 0x444444, mapa: 1, clientes: 1, dono: dono('Cláudio', '#ef6c00', 0x111111, 'homem', ['Se o motor tá batendo, o problema é você.', 'Reparo rápido e sem choro.']), itens: [
+    comprar('Reparar o último veículo', 100, () => { if (ultimoCarro) consertar(ultimoCarro); }),
+    comprar('Pintura nova (cor aleatória)', 80, () => { if (ultimoCarro) ultimoCarro.pecas[0].peca.material.color.setHex(escolher(coresCarro)); })] },
+  padaria: { nome: 'Padaria Pão Quente', tipo: 'padaria', cor: 0xe0a458, mapa: 1, clientes: 3, dono: dono('Dona Rosa', '#fafafa', 0x8a8a8a, 'idosa', ['Saiu pão agorinha!', 'O pãozinho é de ontem, o carinho é de hoje.']), itens: [
+    comprar('Pão na chapa (+10)', 5, curar(10)), comprar('Bolo de fubá (+25)', 12, curar(25)), comprar('Café com leite (+8)', 4, curar(8))] },
+  bar: { nome: 'Bar do Zé Pinga', tipo: 'bar', cor: 0x7a4a2a, mapa: 1, clientes: 4, dono: dono('Zé Pinga', '#6d4c41', 0x333333, 'homem', ['Aqui se escuta tudo e não se conta nada.', 'Sinuca é na ficha. Briga é na calçada.']), itens: [
+    comprar('Marmita (+40)', 30, curar(40)), comprar('Suco de laranja (+15)', 10, curar(15))] },
+  igreja: { nome: 'Igreja São Judas', tipo: 'igreja', cor: 0xe8e4da, mapa: 1, clientes: 3, sala: [24, 20], dono: dono('Padre Anselmo', '#212121', 0x999999, 'idoso', ['Que Deus te guarde, meu filho.', 'A confissão é grátis. A doação, nem tanto.']), itens: [
+    comprar('Doação (reduz 1 estrela)', 50, () => { procurado = Math.max(0, procurado - 1); atualizarProcuradoHUD(); }), comprar('Vela abençoada (+5 vida)', 5, curar(5))] },
+  farmacia: { nome: 'Farmácia Saúde', tipo: 'farmacia', cor: 0x2e9e6a, mapa: 1, clientes: 2, dono: dono('Dr. Paulo', '#fafafa', 0x555555, 'homem', ['Sem receita, só o básico.', 'Dor de cabeça? Aqui tem de tudo.']), itens: [
+    comprar('Kit Médico (vida cheia)', 55, curar(100)), comprar('Analgésico (+20)', 20, curar(20)), comprar('Colete caseiro (+50)', 120, () => { J.colete = Math.min(100, J.colete + 50); })] },
+  barbearia: { nome: 'Barbearia do Zeca', tipo: 'barbearia', cor: 0x37474f, mapa: 1, clientes: 2, dono: dono('Zeca', '#212121', 0x111111, 'homem', ['Corte na régua, rapaz!', 'Se a polícia perguntar, eu nunca te vi.']), itens: [
+    comprar('Corte clássico (+5 vida)', 40, curar(5)), comprar('Disfarce (reduz 2 estrelas)', 300, () => { procurado = Math.max(0, procurado - 2); atualizarProcuradoHUD(); })] },
+  mercado: { nome: 'Mercadinho', tipo: 'mercado', cor: 0xd84315, mapa: 1, clientes: 2, dono: dono('Seu Tião', '#558b2f', 0x777777, 'idoso', ['Aqui o preço é justo.', 'Leva um feijão aí, tá em promoção.']), itens: [
+    comprar('Munição Pistola (+24)', 90, () => { ARMAS[2].res += 24; }), comprar('Kit Médico', 70, curar(100)), comprar('Lanche (+30 vida)', 25, curar(30))] },
+  casa: { nome: 'Casa', tipo: 'casa', cor: 0xd9b88f, clientes: 1, dono: dono('Morador', '#8d6e63', 0x4a2c17, 'homem', ['Ei, quem deixou você entrar?', 'Fique à vontade, mas não quebre nada.', 'Tá passando o jogo, fala baixo.']), itens: [] },
+  quiosque: { nome: 'Quiosque do Beto', tipo: 'bar', cor: 0x26a69a, mapa: 1, clientes: 3, dono: dono('Beto', '#00acc1', 0x222222, 'homem', ['Maré boa hoje!', 'Água de coco gelada, quem quer?']), itens: [
+    comprar('Água de coco (+12)', 8, curar(12)), comprar('Peixe frito (+35)', 28, curar(35))] },
+  birosca: { nome: 'Birosca da Dona Lúcia', tipo: 'bar', cor: 0xb5651d, mapa: 1, clientes: 3, dono: dono('Dona Lúcia', '#ad1457', 0x222222, 'mulher', ['Aqui no morro a gente se cuida.', 'Feijoada só aos sábados, mas pra você eu abro.']), itens: [
+    comprar('Feijoada (+45)', 25, curar(45)), comprar('Refrigerante (+10)', 6, curar(10))] },
+  casa_fazenda: { nome: 'Casa da Fazenda', tipo: 'casa', cor: 0xfff3dd, clientes: 1, dono: dono('Dona Maria', '#c2185b', 0xdddddd, 'idosa', ['Entra, meu filho, o café tá quente.', 'Aqui a gente planta e colhe, sem pressa.']), itens: [
+    comprar('Queijo caseiro (+30)', 15, curar(30)), comprar('Leite fresco (+15)', 8, curar(15))] }
+};
+const centro = (i, j) => [-C + i * TAMANHO + TAMANHO / 2, -C + j * TAMANHO + TAMANHO / 2];
+
+function criarLoja(x, z, def) {
+  const l = 14, p = 12, a = 7;
+  caixa(l, a, p, mat(def.cor), x, a / 2, z);
+  caixa(l + 0.4, 0.4, p + 0.4, matTelhado, x, a + 0.2, z);
+  caixa(2.2, 3.2, 0.3, mat(0x222222), x, 1.6, z + p / 2 + 0.1);
+  caixa(8, 1.2, 0.3, mat(0x111111, { emissive: def.cor, emissiveIntensity: 0.6 }), x, a + 1.2, z + p / 2 + 0.2);
+  placa(def.nome, 7.6, 1.0, x, a + 1.2, z + p / 2 + 0.36, cena, '#fff', '#111');
+  if (def.tipo === 'igreja') { caixa(0.5, 3, 0.5, matBranco, x, a + 3.4, z); caixa(2, 0.5, 0.5, matBranco, x, a + 4, z); }
+  solido(x, z, l, p, a);
+  lojas.push({ def, x, z, entrada: { x, z: z + p / 2 + 1.5, fx: 0, fz: 1 }, interior: false });
+}
+[[2, 3, 'armas'], [5, 1, 'conveniencia'], [8, 6, 'oficina'], [4, 8, 'conveniencia'], [10, 3, 'padaria'], [3, 10, 'bar'], [11, 9, 'igreja'], [12, 5, 'farmacia'], [6, 12, 'barbearia'], [0, 5, 'casa']]
+  .forEach(([i, j, d]) => { const [x, z] = centro(i, j); criarLoja(x, z + 7, DEF[d]); });
+
+// ----- interior -----
+let emInterior = false, lojaAtual = null, escondidos = [];
+let SALA = { w: 20, d: 16 }, intCol = [], intNpcs = [], donoInt = null, intNear = null, painelAberto = false, intDica = '';
+const interiorGroup = new THREE.Group(); cena.add(interiorGroup); interiorGroup.visible = false;
+const mob = new THREE.Group(); interiorGroup.add(mob);
+const luzInt = new THREE.PointLight(0xfff0dd, 70, 45, 1.4); luzInt.position.set(0, 6.5, 0); interiorGroup.add(luzInt);
+interiorGroup.add(new THREE.AmbientLight(0xffffff, 0.7));
+const CORES_PROD = [0xe53935, 0xfdd835, 0x43a047, 0x1e88e5, 0xfb8c00, 0xeeeeee];
+const NOMES_INT = ['Zeca', 'Dona Lia', 'Tião', 'Bia', 'Nonô', 'Marta', 'Ricardo', 'Cida', 'Dudu', 'Jorge'];
+const FALAS_INT = ['Tá um calor hoje, né?', 'Você não é daqui, é?', 'Ouvi falar que o Coronel anda nervoso.', 'Hoje o movimento tá fraco.', 'Bom dia!', 'Cuidado lá fora, tá perigoso.'];
+const camCache = {};
+const camInt = c => (camCache[c] ??= matTex(texCamisa(c)));
+
+function montarInterior(def) {
+  mob.clear(); intCol = []; intNpcs = []; donoInt = null; intNear = null;
+  const [W, D] = def.sala || [20, 16]; SALA = { w: W, d: D };
+  const tipo = def.tipo, cor = new THREE.Color(def.cor).lerp(new THREE.Color(0xffffff), 0.6);
+  const pMat = mat(cor), madeira = matTex(texPiso), concr = mat(0x6e7174), preto = mat(0x1b1b1f), branco = mat(0xeeeeee), madMat = mat(0x6b4a2b);
+  const B = (l, a, p, m, x, y, z, col = true) => { const b = caixa(l, a, p, m, x, y, z, mob); if (col) intCol.push([x - l / 2 - 0.15, x + l / 2 + 0.15, z - p / 2 - 0.15, z + p / 2 + 0.15]); return b; };
+  const pisoM = ['casa', 'barbearia', 'bar', 'padaria'].includes(tipo) ? madeira : tipo === 'igreja' ? matTex(texCalcada) : concr;
+  malha(new THREE.PlaneGeometry(W, D), pisoM, 0, 0, 0, mob, false).rotation.x = -Math.PI / 2;
+  const teto = malha(new THREE.PlaneGeometry(W, D), mat(0xdddddd), 0, 8, 0, mob, false); teto.rotation.x = Math.PI / 2;
+  B(W, 8, 0.4, pMat, 0, 4, -D / 2, false); B(W, 8, 0.4, pMat, 0, 4, D / 2, false);
+  B(0.4, 8, D, pMat, -W / 2, 4, 0, false); B(0.4, 8, D, pMat, W / 2, 4, 0, false);
+  B(2.6, 3.4, 0.2, mat(0x4a2e14), 0, 1.7, D / 2 - 0.3, false);
+  placa('SAÍDA', 1.6, 0.4, 0, 3.8, D / 2 - 0.35, mob, '#9f9', '#030');
+  const prat = (n, z0, h0 = 2.6) => { for (let i = 0; i < n; i++) { const x = -W / 2 + 3 + i * ((W - 6) / Math.max(1, n - 1)); B(2.6, h0, 0.7, mat(0x555a60), x, h0 / 2, z0); for (let k = 0; k < 3; k++) for (let j = 0; j < 5; j++) caixa(0.35, 0.35, 0.35, mat(escolher(CORES_PROD)), x - 1 + j * 0.5, 0.4 + k * 0.8, z0 + 0.45, mob, false); } };
+  let dpos = [0, -4.6];
+  if (tipo === 'armas') {
+    B(9, 1.2, 1.6, madMat, 0, 0.6, -3); caixa(8.6, 0.9, 1.3, matVidro, 0, 1.65, -3, mob, false);
+    for (let i = 0; i < 6; i++) { const a = modeloArma(2 + (i % 4)); a.rotation.set(0, 0, Math.PI / 2); a.scale.setScalar(1.5); a.position.set(-7.5 + i * 3, 3.6 + (i % 2) * 0.9, -D / 2 + 0.5); mob.add(a); }
+    B(2, 1.2, 2, mat(0x2e3b2e), -8, 0.6, 4); B(2, 1.2, 2, mat(0x2e3b2e), 8, 0.6, 4);
+  } else if (tipo === 'conveniencia' || tipo === 'mercado' || tipo === 'farmacia') {
+    B(7, 1.1, 1.4, madMat, 0, 0.55, -2.5); prat(4, -D / 2 + 1); prat(3, 1.5, 2.2); B(1.4, 2.8, 1.2, branco, -W / 2 + 1.5, 1.4, 3);
+    if (tipo === 'farmacia') caixa(1.8, 1.8, 0.2, mat(0x20c060, { emissive: 0x20c060, emissiveIntensity: 0.8 }), 0, 5.5, -D / 2 + 0.4, mob, false);
+  } else if (tipo === 'oficina') {
+    B(5, 0.4, 2.6, mat(0x777b80), -5, 0.2, 0); B(0.4, 2.2, 0.4, mat(0xff8f00), -7, 1.1, -1); B(0.4, 2.2, 0.4, mat(0xff8f00), -3, 1.1, -1);
+    B(6, 1, 1.2, madMat, 5, 0.5, -D / 2 + 1.2); B(1.4, 2, 1, mat(0xc62828), 8, 1, 2);
+    for (let i = 0; i < 4; i++) { const t = malha(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 14), matPneu, 8, 0.2 + i * 0.4, 5, mob); }
+    intCol.push([7.4, 8.6, 4.4, 5.6]); dpos = [3, -5.5];
+  } else if (tipo === 'bar' || tipo === 'padaria') {
+    B(10, 1.2, 1.2, madMat, 0, 0.6, -3.5);
+    for (let i = -4; i <= 4; i += 2) { malha(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 10), preto, i, 0.4, -2.2, mob); }
+    B(11, 3, 0.5, mat(0x3a2a1a), 0, 3.2, -D / 2 + 0.5, false);
+    for (let i = 0; i < 12; i++) caixa(0.25, 0.7, 0.25, mat(escolher(CORES_PROD), { emissive: 0x222222 }), -5 + i * 0.9, 3.6, -D / 2 + 0.85, mob, false);
+    for (const [tx, tz] of [[-6, 3], [6, 3], [-6, 6], [6, 6]]) { B(1.8, 0.9, 1.8, madMat, tx, 0.45, tz); B(0.7, 0.5, 0.7, preto, tx - 1.6, 0.25, tz); B(0.7, 0.5, 0.7, preto, tx + 1.6, 0.25, tz); }
+    B(1.6, 2.2, 1, mat(0x7a1fa2, { emissive: 0x6a1b9a, emissiveIntensity: 0.6 }), W / 2 - 1.5, 1.1, -D / 2 + 1.2);
+    dpos = [0, -5];
+  } else if (tipo === 'igreja') {
+    B(5, 1.1, 1.5, branco, 0, 0.55, -D / 2 + 2.6); caixa(0.5, 4.2, 0.3, mat(0xffd54f, { emissive: 0xaa8800, emissiveIntensity: 0.6 }), 0, 4.2, -D / 2 + 0.6, mob, false); caixa(2.2, 0.5, 0.3, mat(0xffd54f, { emissive: 0xaa8800, emissiveIntensity: 0.6 }), 0, 4.9, -D / 2 + 0.6, mob, false);
+    for (let k = 0; k < 6; k++) for (const s of [-1, 1]) B(7, 0.9, 0.9, madMat, s * 5.2, 0.45, -1 + k * 2.2);
+    for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const v = malha(new THREE.PlaneGeometry(2, 4), new THREE.MeshBasicMaterial({ color: escolher([0xe53935, 0x1e88e5, 0xfdd835, 0x43a047]) }), s * (W / 2 - 0.25), 4, -6 + k * 4.5, mob, false); v.rotation.y = -s * Math.PI / 2; }
+    dpos = [0, -D / 2 + 4.8];
+  } else if (tipo === 'barbearia') {
+    for (let i = 0; i < 3; i++) { const x = -5 + i * 5; B(1.2, 1.4, 1.2, preto, x, 0.7, -3); caixa(2.4, 2.4, 0.1, mat(0xcfd8dc, { metalness: 0.9, roughness: 0.1 }), x, 3, -D / 2 + 0.3, mob, false); }
+    B(5, 1.1, 1.2, madMat, 5, 0.55, 3); dpos = [-1.5, -5.2];
+  } else { // casa
+    B(2.2, 0.7, 3, mat(0x8e4a4a), -W / 2 + 2.2, 0.35, -D / 2 + 2.2); B(1.6, 0.25, 0.6, branco, -W / 2 + 2.2, 0.8, -D / 2 + 1.2, false);
+    B(4, 0.9, 1.4, mat(0x3f5f8a), 5, 0.45, 0.5); B(2.4, 1.3, 0.2, mat(0x111, { emissive: 0x335577, emissiveIntensity: 0.7 }), 5, 1.7, -D / 2 + 0.5);
+    B(3, 0.9, 1.6, madMat, -4, 0.45, 3); B(0.8, 0.5, 0.8, preto, -4, 0.25, 4.6); B(0.8, 0.5, 0.8, preto, -4, 0.25, 1.4);
+    B(1.3, 2.6, 1.2, branco, W / 2 - 1.5, 1.3, -D / 2 + 1.5); B(1.4, 1, 1.2, preto, W / 2 - 3.5, 0.5, -D / 2 + 1.5);
+    malha(new THREE.PlaneGeometry(5, 3), mat(0x9c3a3a), 5, 0.03, 2, mob, false).rotation.x = -Math.PI / 2;
+    dpos = [-4, 2];
+  }
+  const gente = (d, x, z, fixo) => {
+    const cab = d.cabelo ?? 0x222222, p = criarPessoa(camInt(d.roupa), mat(0x333840), escolher(peles), cab);
+    variar(p, d.tipo || 'homem', cab, 0x4e342e); p.position.set(x, 0, z); p.rotation.y = fixo ? 0 : Math.random() * 6.28; mob.add(p);
+    Object.assign(p, { nome: d.nome, fala: d.fala || FALAS_INT, fixo, fase: Math.random() * 6, ax: x, az: z, alvoX: x, alvoZ: z, espera: Math.random() * 3 });
+    intNpcs.push(p); return p;
+  };
+  donoInt = gente(def.dono, dpos[0], dpos[1], true);
+  for (let i = 0; i < (def.clientes ?? 2); i++) {
+    for (let t = 0; t < 20; t++) { const x = sortear(-W / 2 + 2, W / 2 - 2), z = sortear(-D / 2 + 5, D / 2 - 3.5); if (livreInt(x, z, 0.7)) { gente({ nome: escolher(NOMES_INT), roupa: escolher(['#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#eeeeee', '#fb8c00', '#ec407a']), tipo: escolher(['homem', 'mulher', 'homem', 'mulher', 'idoso']) }, x, z, false); break; } }
+  }
+}
+function livreInt(x, z, r = 0.45) {
+  if (Math.abs(x) > SALA.w / 2 - r - 0.3 || Math.abs(z) > SALA.d / 2 - r - 0.3) return false;
+  return !intCol.some(c => x > c[0] - r && x < c[1] + r && z > c[2] - r && z < c[3] + r);
+}
+function atualizarInterior(dt) {
+  intDica = ''; intNear = null; let md = 3;
+  for (const p of intNpcs) {
+    const dx = jogador.position.x - p.position.x, dz = jogador.position.z - p.position.z, d = Math.hypot(dx, dz);
+    let andando = false;
+    if (!p.fixo) {
+      p.espera -= dt;
+      if (p.espera <= 0 && Math.hypot(p.alvoX - p.position.x, p.alvoZ - p.position.z) < 0.3) {
+        p.alvoX = limitar(p.ax + sortear(-4, 4), -SALA.w / 2 + 2, SALA.w / 2 - 2); p.alvoZ = limitar(p.az + sortear(-3, 3), -SALA.d / 2 + 4, SALA.d / 2 - 3); p.espera = sortear(2, 6);
+      }
+      const ex = p.alvoX - p.position.x, ez = p.alvoZ - p.position.z, ed = Math.hypot(ex, ez);
+      if (ed > 0.3 && d > 1.6) {
+        const nx = p.position.x + ex / ed * 1.3 * dt, nz = p.position.z + ez / ed * 1.3 * dt;
+        if (livreInt(nx, nz, 0.4)) { p.position.x = nx; p.position.z = nz; p.rotation.y = Math.atan2(ex, ez); andando = true; } else p.alvoX = p.position.x;
+      }
+    }
+    if (d < 5 && !andando) p.rotation.y = Math.atan2(dx, dz);
+    p.fase += dt * 5;
+    animar(p, p.fase, andando ? 0.45 : 0);
+    if (!andando) p.bracos[1][0].rotation.x = Math.sin(p.fase * 0.5) * 0.2 - 0.2;
+    if (d < md) { md = d; intNear = p; }
+  }
+  if (intNear) intDica = intNear === donoInt && lojaAtual.def.itens.length ? 'E: falar com ' + intNear.nome + ' (comprar)' : 'E: conversar com ' + intNear.nome;
+  else if (Math.abs(jogador.position.x) < 2.6 && jogador.position.z > SALA.d / 2 - 2.6) intDica = 'E: sair';
+  else intDica = 'Explore o lugar · porta ao sul para sair';
+}
+function interagirInterior() {
+  if (intNear) { if (intNear === donoInt && lojaAtual.def.itens.length) return abrirPainel(); legenda(intNear.nome, escolher(intNear.fala), 4); return; }
+  if (Math.abs(jogador.position.x) < 2.6 && jogador.position.z > SALA.d / 2 - 2.6) sairLoja();
+}
+function abrirPainel() {
+  painelAberto = true;
+  el('lojaNome').textContent = lojaAtual.def.nome;
+  el('lojaItens').innerHTML = lojaAtual.def.itens.map((it, i) => `<div class="loja-item" data-i="${i}"><span>${it.nome}</span><span class="preco">$ ${it.preco}</span></div>`).join('');
+  el('lojaUI').style.display = 'flex'; document.exitPointerLock?.();
+}
+function fecharPainel() { painelAberto = false; el('lojaUI').style.display = 'none'; travar(); }
+function entrarLoja(loja) {
+  if (emInterior || carroAtual) return;
+  emInterior = true; lojaAtual = loja; painelAberto = false;
+  montarInterior(loja.def);
+  interiorGroup.visible = true;
+  const manter = [interiorGroup, sol, sol.target, hemi, ambNoite, ceu, jogador, ...luzesRua];
+  escondidos = cena.children.filter(c => c.visible && !manter.includes(c));
+  for (const c of escondidos) c.visible = false;
+  jogador.visible = true; jogador.rotation.set(0, Math.PI, 0);
+  jogador.position.set(0, 0, SALA.d / 2 - 3); camGiro = Math.PI; camAlt = 0.25;
+  fis.vx = fis.vz = fis.vy = 0;
+  for (const k in teclas) teclas[k] = false;
+}
+function sairLoja() {
+  if (!emInterior) return;
+  emInterior = false; painelAberto = false;
+  interiorGroup.visible = false; mob.clear();
+  for (const c of escondidos) c.visible = true;
+  const ent = lojaAtual.entrada;
+  jogador.position.set(ent.x + ent.fx * 2, altura(ent.x + ent.fx * 2, ent.z + ent.fz * 2), ent.z + ent.fz * 2);
+  jogador.rotation.set(0, Math.atan2(ent.fx, ent.fz), 0); camGiro = Math.atan2(ent.fx, ent.fz);
+  el('lojaUI').style.display = 'none'; lojaAtual = null; travar();
+}
+el('lojaSair').onclick = fecharPainel;
+el('lojaItens').onclick = e => {
+  const item = e.target.closest('.loja-item');
+  if (!item || !lojaAtual) return;
+  const it = lojaAtual.def.itens[+item.dataset.i];
+  if (dinheiro >= it.preco) { dinheiro -= it.preco; it.acao(); el('dinheiroVal').textContent = dinheiro; legenda('', 'Comprou: ' + it.nome, 2); }
+  else legenda('', 'Dinheiro insuficiente!', 2);
+};
+
+// ===== ZONA RURAL (um terreno único: praia, campos, mata, vilas, morro e serra) =====
+const TX1 = -BORDA - 140, TX2 = FIM + 90, TZ = ALT + 150;
+const geoChao = new THREE.PlaneGeometry(TX2 - TX1, TZ * 2, 440, 260);
 geoChao.rotateX(-Math.PI / 2);
 geoChao.translate((TX1 + TX2) / 2, 0, 0);
+const AREIA = [2.3, 1.4, 2.2], ROCHA = [1.35, 0.95, 1.6], TERRA = [1.5, 0.7, 1.0], MATA = [0.62, 0.8, 0.62];
+const misturar = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+function corTerreno(x, z) {
+  const v = 0.9 + onda(x * 0.7 - z) * 0.12;
+  let c = [v, v, v];
+  if (x > BORDA) c = misturar(c, MATA, mataK(x, z) * 0.8);
+  c = misturar(c, ROCHA, suave((foraDe(x, z) + 6) / 24));
+  c = misturar(c, TERRA, suave(1 - Math.hypot(x - MORRO.x, z - MORRO.z) / (MORRO.r + 15)));
+  for (const vl of VILAS) c = misturar(c, TERRA, 0.45 * suave((vl.r + 25 - Math.hypot(x - vl.x, z - vl.z)) / 25));
+  c = misturar(c, AREIA, suave((LAGOA.r + 10 - Math.hypot(x - LAGOA.x, z - LAGOA.z)) / 12));
+  c = misturar(c, AREIA, suave((oeste(z) + 34 - x) / 22));
+  return c;
+}
 const pos = geoChao.attributes.position, tons = [];
 for (let i = 0; i < pos.count; i++) {
   const x = pos.getX(i), z = pos.getZ(i);
   pos.setY(i, altura(x, z) - (Math.abs(x) < BORDA + 4 && Math.abs(z) < BORDA + 4 ? 0.2 : 0));
-  if (x < oeste(z) + 13) tons.push(2.4, 1.7, 1.1);
-  else if (foraDe(x, z) > 14) tons.push(0.75, 0.7, 0.65);
-  else { const v = 0.9 + onda(x * 0.7 - z) * 0.12; tons.push(v, v, v); }
+  tons.push(...corTerreno(x, z));
 }
 geoChao.setAttribute('color', new THREE.Float32BufferAttribute(tons, 3));
 geoChao.computeVertexNormals();
-texGrama.repeat.set(220, 90);
+texGrama.repeat.set(230, 155);
 malha(geoChao, matTex(texGrama, { roughness: 1, vertexColors: true }), 0, 0, 0, cena, false);
 plano(700, TZ * 2 + 600, mat(0x1f6f93, { roughness: 0.15, metalness: 0.4 }), -BORDA - 350, -1.2, 0);
+const lagoaMesh = malha(new THREE.CircleGeometry(LAGOA.r + 9, 40), mat(0x2a7fa8, { roughness: 0.1, metalness: 0.3 }), LAGOA.x, -0.55, LAGOA.z, cena, false); lagoaMesh.rotation.x = -Math.PI / 2;
+// estradas de terra
 plano(LARG_RURAL, 10, matTex(texTerra), BORDA + LARG_RURAL / 2, 0.06, 0);
-const estradaNS = plano(BORDA * 2, 10, matTex(texTerra), XR, 0.07, 0);
+const estradaNS = plano(ALT * 2 - 50, 10, matTex(texTerra), XR, 0.07, 0);
 estradaNS.rotation.z = Math.PI / 2;
-for (const r of [XR2, XR3]) plano(BORDA * 2, 10, estradaNS.material, r, 0.08, 0).rotation.z = Math.PI / 2;
+for (const r of ESTRADAS.slice(1)) plano(ALT * 2 - 50, 10, estradaNS.material, r, 0.08, 0).rotation.z = Math.PI / 2;
+for (const z0 of [440, -440]) plano(LARG_RURAL - 260, 10, estradaNS.material, BORDA + 200 + (LARG_RURAL - 260) / 2, 0.075, z0);
 for (let i = 0; i < 44; i++) { // montanhas ao fundo, só do lado de terra
   const a = i / 44 * Math.PI * 2, h = sortear(60, 150);
   if (Math.cos(a) < -0.55) continue;
-  malha(new THREE.ConeGeometry(h * 1.2, h, 7), mat(i % 2 ? 0x5f7a6a : 0x6d7f8c, { flatShading: true }), (FIM - BORDA) / 2 + Math.cos(a) * ((FIM + BORDA) / 2 + 220), h / 2 - 5, Math.sin(a) * (BORDA + 300), cena, false);
+  malha(new THREE.ConeGeometry(h * 1.2, h, 7), mat(i % 2 ? 0x5f7a6a : 0x6d7f8c, { flatShading: true }), (FIM - BORDA) / 2 + Math.cos(a) * ((FIM + BORDA) / 2 + 220), h / 2 - 5, Math.sin(a) * (ALT + 300), cena, false);
 }
 { // mata fechada escondendo os limites (instâncias, para ficar leve)
   const lista = [];
-  for (let n = 0; n < 40000 && lista.length < 3200; n++) {
-    const x = sortear(-BORDA - 20, FIM + 60), z = sortear(-BORDA - 100, BORDA + 100), f = foraDe(x, z);
+  for (let n = 0; n < 140000 && lista.length < 5200; n++) {
+    const x = sortear(-BORDA - 20, FIM + 60), z = sortear(-ALT - 100, ALT + 100), f = foraDe(x, z);
     if (f > -1 && f < 55 && x > oeste(z) + 10) lista.push([x, altura(x, z), z, sortear(0.8, 1.8)]);
   }
   const boneco = new THREE.Object3D();
@@ -524,6 +732,124 @@ for (let i = 0; i < 44; i++) { // montanhas ao fundo, só do lado de terra
   }
 }
 
+// ----- casas de alvenaria (vilas): giram para a rua e podem ter interior -----
+const CORES_VILA = [0xf2e2c4, 0xe9b872, 0xd98f7a, 0x9fc5b2, 0xcfd8e3, 0xf4d35e, 0xe8a0a0, 0xf7f1e3];
+const TELHAS = [0xa8432f, 0x8d3b2a, 0xb5651d, 0x6d4c41];
+const matJanela = mat(0x9fd0f0, { roughness: 0.2 });
+function casaAlv(x, z, l, p, h, ang, cor, corT, def) {
+  const y = altura(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ang; cena.add(g); grupos.push(g);
+  const fx = Math.round(Math.sin(ang)), fz = Math.round(Math.cos(ang));
+  caixa(l, h + 1.5, p, mat(cor, { roughness: 0.9 }), 0, h / 2 - 0.75, 0, g);
+  const t = malha(new THREE.ConeGeometry(0.76, 1, 4), mat(corT, { flatShading: true }), 0, h + 1, 0, g);
+  t.geometry.rotateY(Math.PI / 4); t.scale.set(l * 1.12, 2.6, p * 1.12);
+  caixa(1.5, 2.5, 0.15, 0x4a2e14, 0, 1.25, p / 2 + 0.05, g);
+  for (const sx of [-l / 3.2, l / 3.2]) { caixa(1.3, 1.2, 0.15, matJanela, sx, 2.2, p / 2 + 0.05, g); if (h > 6) caixa(1.3, 1.2, 0.15, matJanela, sx, 5.4, p / 2 + 0.05, g); }
+  const sw = fx ? p : l, sd = fx ? l : p; solido(x, z, sw, sd, h);
+  const entrada = { x: x + fx * (p / 2 + 1.5), z: z + fz * (p / 2 + 1.5), fx, fz };
+  if (def) { placa(def.nome, 5, 1, 0, 3.9, p / 2 + 0.12, g, '#fff', '#222'); lojas.push({ def, x, z, entrada, interior: false }); }
+  return { g, entrada };
+}
+function criarVila(v) {
+  const { x: vx, z: vz, r } = v;
+  faixaTex(r * 2, 9, texAsfalto, vx, vz, 0); faixaTex(r * 2, 9, texAsfalto, vx, vz, Math.PI / 2);
+  // praça
+  const px = vx + 26, pz = vz - 26;
+  plano(24, 24, matPraca, px, 0.1, pz);
+  for (let k = 0; k < 6; k++) arvore(px + sortear(-10, 10), pz + sortear(-10, 10));
+  { const co = new THREE.Group(); co.position.set(px, 0, pz); cena.add(co); malha(new THREE.CylinderGeometry(2.6, 2.6, 0.5, 12), matBranco, 0, 0.25, 0, co); for (let a = 0; a < 6; a++) malha(new THREE.CylinderGeometry(0.1, 0.1, 3, 6), matBranco, Math.cos(a * 1.047) * 2.2, 2, Math.sin(a * 1.047) * 2.2, co); malha(new THREE.ConeGeometry(3.2, 1.4, 12), mat(0xb5651d), 0, 4.2, 0, co); }
+  const slots = [{ x: px, z: pz, hx: 14, hz: 14, plaza: 1 }];
+  const sobre = (a, b) => Math.abs(a.x - b.x) < a.hx + b.hx + 1.5 && Math.abs(a.z - b.z) < a.hz + b.hz + 1.5;
+  for (const lado of [-1, 1]) {
+    for (let t = -r + 14; t < r - 14;) {
+      const w = sortear(8, 11), d = sortear(7, 9), cx = vx + t + w / 2, s = { x: cx, z: vz + lado * (9 + d / 2 + 1.5), l: w, p: d, ang: lado < 0 ? 0 : Math.PI, hx: w / 2, hz: d / 2 };
+      if (Math.abs(cx - vx) > 9 + w / 2 && Math.hypot(s.x - vx, s.z - vz) < r - 4 && !slots.some(o => sobre(s, o))) slots.push(s);
+      t += w + sortear(2, 4);
+    }
+  }
+  for (const lado of [-1, 1]) {
+    for (let t = -r + 14; t < r - 14;) {
+      const w = sortear(8, 11), d = sortear(7, 9), cz = vz + t + w / 2, s = { x: vx + lado * (9 + d / 2 + 1.5), z: cz, l: w, p: d, ang: lado < 0 ? Math.PI / 2 : -Math.PI / 2, hx: d / 2, hz: w / 2 };
+      if (Math.abs(cz - vz) > 9 + w / 2 && Math.hypot(s.x - vx, s.z - vz) < r - 4 && !slots.some(o => sobre(s, o))) slots.push(s);
+      t += w + sortear(2, 4);
+    }
+  }
+  const casas = slots.filter(s => !s.plaza).sort((a, b) => Math.hypot(a.x - vx, a.z - vz) - Math.hypot(b.x - vx, b.z - vz));
+  const ESP = ['padaria', 'bar', 'igreja', 'farmacia', 'mercado', 'casa'];
+  casas.forEach((s, k) => {
+    const def = k < ESP.length ? DEF[ESP[k]] : null, h = def ? (def.tipo === 'igreja' ? 7 : 5) : escolher([4.5, 4.5, 7.5]);
+    const c = casaAlv(s.x, s.z, s.l, s.p, h, s.ang, def && def.tipo === 'igreja' ? 0xf2f2f2 : escolher(CORES_VILA), escolher(TELHAS), def);
+    if (def && def.tipo === 'igreja') { caixa(3.2, 11, 3.2, mat(0xf2f2f2), s.l / 2 - 1.6, 5.5, 0, c.g); caixa(0.4, 2.2, 0.4, matBranco, s.l / 2 - 1.6, 12, 0, c.g); caixa(1.4, 0.4, 0.4, matBranco, s.l / 2 - 1.6, 12.4, 0, c.g); }
+  });
+  // postes e placa de entrada
+  for (let t = -r + 10; t < r - 10; t += 22) for (const [qx, qz] of [[vx + t, vz - 5.4], [vx - 5.4, vz + t]]) { malha(geoPoste, matPoste, qx, 3, qz); caixa(0.6, 0.2, 0.6, matLuz, qx, 6.1, qz, cena, false); solido(qx, qz, 0.4, 0.4); }
+  malha(new THREE.CylinderGeometry(0.15, 0.15, 3.4, 6), matTronco, vx - r + 8, 1.7, vz - 8); malha(new THREE.CylinderGeometry(0.15, 0.15, 3.4, 6), matTronco, vx - r + 14, 1.7, vz - 8);
+  placa(v.nome, 6, 1.5, vx - r + 11, 3, vz - 7.8, cena, '#ffe082', '#4e342e');
+}
+VILAS.forEach(criarVila);
+
+// ----- favela no morro: barracos apertados em ruelas irregulares -----
+const CORES_FAVELA = [0xd9534f, 0xf0ad4e, 0x5bc0de, 0x9acd32, 0xe8e0d0, 0xb5651d, 0x8e6bbf, 0xffd166, 0x48a9a6, 0xef8a8a];
+const matLaje = mat(0x7a7a7a), matTelhaZinco = mat(0x8d6e63, { metalness: 0.5, roughness: 0.6 }), matCaixaAgua = mat(0x2196f3);
+function barraco(x, z, l, p, h, cor, ang, def) {
+  const y = altura(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ang; cena.add(g); grupos.push(g);
+  const fx = Math.round(Math.sin(ang)), fz = Math.round(Math.cos(ang)), c = mat(cor);
+  caixa(l, h + 2.5, p, c, 0, h / 2 - 1.25, 0, g);
+  caixa(l + 0.3, 0.25, p + 0.3, Math.random() < 0.5 ? matLaje : matTelhaZinco, 0, h + 0.12, 0, g);
+  let alt = h;
+  if (Math.random() < 0.4) { caixa(l * 0.7, 2.8, p * 0.7, mat(escolher(CORES_FAVELA)), 0, h + 1.5, 0, g); alt = h + 2.8; }
+  if (Math.random() < 0.35) malha(new THREE.CylinderGeometry(0.8, 0.8, 1.1, 10), matCaixaAgua, l * 0.25, alt + 0.7, p * 0.2, g);
+  if (Math.random() < 0.3) caixa(0.08, 2.2, 0.08, matPoste, -l * 0.3, alt + 1.2, 0, g);
+  caixa(1.1, 2.1, 0.12, 0x4a2e14, 0, 1.05, p / 2 + 0.05, g); caixa(0.9, 0.8, 0.12, matJanela, l * 0.28, 2.2, p / 2 + 0.05, g);
+  solido(x, z, fx ? p : l, fx ? l : p, alt);
+  const entrada = { x: x + fx * (p / 2 + 1.5), z: z + fz * (p / 2 + 1.5), fx, fz };
+  if (def) { placa(def.nome, Math.min(l, 5), 0.9, 0, 3.4, p / 2 + 0.12, g, '#fff', '#5d4037'); lojas.push({ def, x, z, entrada, interior: false }); }
+}
+const FAVELA_CASAS = [];
+{
+  const alvoCasas = 105, esp = [DEF.birosca, DEF.casa, DEF.birosca === null ? null : DEF.casa];
+  for (let n = 0; n < 1600 && FAVELA_CASAS.length < alvoCasas; n++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (MORRO.r - 4), x = MORRO.x + Math.cos(a) * rr, z = MORRO.z + Math.sin(a) * rr;
+    const l = sortear(4.5, 7.5), p = sortear(4.5, 7.5);
+    if (FAVELA_CASAS.some(c => Math.abs(c.x - x) < (c.l + l) / 2 + 2.2 && Math.abs(c.z - z) < (c.p + p) / 2 + 2.2)) continue;
+    FAVELA_CASAS.push({ x, z, l, p });
+  }
+  FAVELA_CASAS.forEach((c, k) => barraco(c.x, c.z, c.l, c.p, escolher([3.4, 3.6, 3.8, 6.4]), escolher(CORES_FAVELA), escolher([0, Math.PI / 2, Math.PI, -Math.PI / 2]), k === 0 ? DEF.birosca : k === 1 ? DEF.casa : k === 2 ? DEF.casa : null));
+  // pontos de referência: escadaria e placa
+  placa('MORRO DO CORVO', 7, 1.4, MORRO.x, altura(MORRO.x, MORRO.z + MORRO.r + 10) + 4, MORRO.z + MORRO.r + 10, cena, '#ffcc80', '#3e2723');
+}
+
+// ----- praia: palmeiras, guarda-sóis, quiosque e píer -----
+const PRAIA_PTS = [];   // guarda-sóis (x,z) para a população
+const geoPalmaTronco = new THREE.CylinderGeometry(0.15, 0.26, 5.2, 6), geoFolha = new THREE.BoxGeometry(0.55, 0.06, 2.8), matFolha = mat(0x2f8f3a, { side: THREE.DoubleSide });
+function palmeira(x, z) {
+  const y = altura(x, z), g = new THREE.Group(); g.position.set(x, y, z); cena.add(g); grupos.push(g);
+  const t = malha(geoPalmaTronco, matTronco, 0.5, 2.6, 0, g); t.rotation.z = -0.18;
+  for (let i = 0; i < 7; i++) { const f = malha(geoFolha, matFolha, 1 + Math.cos(i) * 0.1, 5.2, 0, g, false); f.position.x += Math.cos(i * 0.9) * 1.2; f.position.z += Math.sin(i * 0.9) * 1.2; f.rotation.y = -i * 0.9; f.rotation.z = -0.5; }
+  solido(x + 0.4, z, 0.6, 0.6);
+}
+function guardaSol(x, z, cor) {
+  const g = new THREE.Group(); g.position.set(x, altura(x, z), z); cena.add(g); grupos.push(g);
+  malha(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), matPoste, 0, 1.3, 0, g); malha(new THREE.ConeGeometry(1.8, 0.6, 10), mat(cor), 0, 2.7, 0, g);
+  malha(new THREE.PlaneGeometry(1.2, 2.2), mat(escolher([0xe53935, 0x1e88e5, 0xfdd835, 0xffffff])), 1.8, 0.04, 0, g, false).rotation.x = -Math.PI / 2;
+  PRAIA_PTS.push([x + 1.8, z]);
+}
+{
+  for (let z = -320; z <= 320; z += sortear(18, 34)) { if (Math.abs(z + 60) < 14 || Math.abs(z - PIER_Z) < 8) continue; palmeira(oeste(z) + sortear(10, 30), z + sortear(-3, 3)); }
+  for (let z = -300; z <= 300; z += sortear(40, 70)) { if (Math.abs(z - PIER_Z) < 12) continue; guardaSol(oeste(z) + sortear(10, 16), z, escolher([0xe53935, 0xfdd835, 0x1e88e5, 0xfb8c00])); }
+  // quiosque enterável
+  casaAlv(oeste(-60) + 30, -60, 9, 8, 4.4, -Math.PI / 2, 0xe0b070, 0x2e7d32, DEF.quiosque);
+  // píer de madeira com barcos
+  const o = oeste(PIER_Z), len = o + 6 - PIER_X1;
+  caixa(len, 0.4, 5, matTex(texMadeira), PIER_X1 + len / 2, 0.35, PIER_Z, cena, false);
+  for (let x = PIER_X1 + 1; x < o; x += 6) for (const s of [-2.2, 2.2]) malha(new THREE.CylinderGeometry(0.22, 0.22, 5, 6), matTronco, x, -1.8, PIER_Z + s, cena, false);
+  for (const [bz, ang] of [[PIER_Z + 8, 0.12], [PIER_Z - 8, -0.1]]) {
+    const b = new THREE.Group(); b.position.set(PIER_X1 + 12, -0.6, bz); b.rotation.y = ang; cena.add(b); grupos.push(b);
+    caixa(7, 1.1, 2.6, mat(escolher([0xeeeeee, 0x1565c0, 0xc62828])), 0, 0, 0, b); caixa(2.4, 1.4, 2, matBranco, -1, 1.2, 0, b); caixa(0.12, 4, 0.12, matPoste, 1.5, 2.5, 0, b);
+  }
+  placa('PÍER DO PORTO', 5, 1.2, o + 4, 3.2, PIER_Z - 4, cena, '#fff', '#01579b');
+}
+
+// ----- fazendas (casas, silos, plantações) -----
 function casa(x, z, l, p, corParede, corTelhado) {
   const y = altura(x, z);
   caixa(l, 5, p, mat(corParede, { map: texMadeira }), x, y + 2, z);
@@ -534,10 +860,12 @@ function casa(x, z, l, p, corParede, corTelhado) {
   for (const dx of [-l / 3.2, l / 3.2]) caixa(1.4, 1.3, 0.15, mat(0x9fd0f0, { roughness: 0.2 }), x + dx, y + 2.4, z + p / 2 + 0.05);
   solido(x, z, l, p);
 }
-const fazendas = [[BORDA + 80, -60], [BORDA + 170, 70], [BORDA + 340, -90], [BORDA + 420, 100], [BORDA + 90, 130], [BORDA + 540, -140], [BORDA + 720, 80], [BORDA + 830, -70], [BORDA + 380, 160], [BORDA + 600, 220], [BORDA + 960, 200], [BORDA + 1000, -150], [BORDA + 1180, 130], [BORDA + 1330, -90], [BORDA + 760, -230]];
+const fazendas = [[BORDA + 80, -60], [BORDA + 170, 70], [BORDA + 340, -90], [BORDA + 420, 100], [BORDA + 90, 130], [BORDA + 540, -140], [BORDA + 720, 80], [BORDA + 830, -70], [BORDA + 380, 160], [BORDA + 600, 220], [BORDA + 960, 200], [BORDA + 1000, -150], [BORDA + 1180, 130], [BORDA + 1330, -90], [BORDA + 760, -230],
+  [BORDA + 130, 330], [BORDA + 560, 350], [BORDA + 800, 310], [BORDA + 1020, 350], [BORDA + 1250, 490], [BORDA + 120, -330], [BORDA + 620, -350], [BORDA + 760, -340], [BORDA + 1050, -330], [BORDA + 1400, -350], [BORDA + 1250, -560], [BORDA + 1420, 300]];
 const matCerca = matTex(texMadeira), matFeno = mat(0xd9b64a);
 for (const [fx, fz] of fazendas) {
   casa(fx, fz, 12, 9, 0xfff3dd, 0xa8432f);
+  lojas.push({ def: DEF.casa_fazenda, x: fx, z: fz, entrada: { x: fx, z: fz + 6, fx: 0, fz: 1 }, interior: false });
   casa(fx + 18, fz - 4, 10, 14, 0xc0503a, 0x444444);
   const silo = malha(new THREE.CylinderGeometry(3, 3, 12, 16), mat(0xbfc5c9, { metalness: 0.5, roughness: 0.4 }), fx + 30, altura(fx + 30, fz) + 5.5, fz);
   malha(new THREE.SphereGeometry(3, 16, 8, 0, 7, 0, Math.PI / 2), matPoste, 0, 6, 0, silo);
@@ -553,152 +881,41 @@ for (const [fx, fz] of fazendas) {
     caixa(3, 0.15, 0.12, matCerca, x, altura(x, z) + 1, z);
     solido(x, z, 3, 0.4);
   }
+  { const ex = fx + 5, ez = fz + 30, ey = altura(ex, ez); caixa(0.1, 2.6, 0.1, matCerca, ex, ey + 1.3, ez); caixa(2, 0.1, 0.1, matCerca, ex, ey + 2.1, ez); caixa(0.5, 0.5, 0.5, mat(0xd9b64a), ex, ey + 2.9, ez); caixa(1, 0.06, 1, mat(0x8d6e63), ex, ey + 2.65, ez); }   // espantalho
 }
-for (let n = 0; n < 1500; n++) {
-  const x = sortear(BORDA + 15, FIM - 5), z = sortear(-BORDA + 5, BORDA - 5);
-  if (Math.hypot(x - BORDA - 215, z + 40) < 22) continue;
-  if (Math.abs(z) < 12 || Math.abs(x - XR) < 12 || Math.abs(x - XR2) < 12 || Math.abs(x - XR3) < 12 || foraDe(x, z) > -4) continue;
-  if (fazendas.some(([a, b]) => x > a - 15 && x < a + 40 && z > b - 15 && z < b + 52)) continue;
-  arvore(x, z);
-}
-
-// ===== LOJAS COM INTERIORES =====
-const lojas = [];
-const LOJAS_DEF = [
-  { nome:'Ammunation', tipo:'armas', cor:0x8b0000, itens:[
-    { nome:'Taco', preco:120, acao:()=>darArma(1, 0) },
-    { nome:'Pistola 9mm', preco:900, acao:()=>darArma(2, 36) },
-    { nome:'Submetralhadora', preco:2400, acao:()=>darArma(3, 90) },
-    { nome:'Espingarda', preco:3000, acao:()=>darArma(4, 24) },
-    { nome:'Fuzil de assalto', preco:5500, acao:()=>darArma(5, 120) },
-    { nome:'Munição Pistola (+24)', preco:80, acao:()=>{ ARMAS[2].res += 24; } },
-    { nome:'Munição SMG (+60)', preco:150, acao:()=>{ ARMAS[3].res += 60; } },
-    { nome:'Munição Espingarda (+12)', preco:120, acao:()=>{ ARMAS[4].res += 12; } },
-    { nome:'Munição Fuzil (+60)', preco:200, acao:()=>{ ARMAS[5].res += 60; } },
-    { nome:'Colete Balístico', preco:250, acao:()=>{ J.colete = 100; } }
-  ]},
-  { nome:'24/7', tipo:'conveniencia', cor:0x2266aa, itens:[
-    { nome:'Kit Médico (vida cheia)', preco:60, acao:()=>{ J.hp = 100; } },
-    { nome:'Lanche (+30 vida)', preco:25, acao:()=>{ J.hp = Math.min(100, J.hp + 30); } },
-    { nome:'Energético (+15 vida)', preco:15, acao:()=>{ J.hp = Math.min(100, J.hp + 15); } }
-  ]},
-  { nome:'Mecânica', tipo:'oficina', cor:0x444444, itens:[
-    { nome:'Reparar veículo atual', preco:100, acao:()=>{ if(carroAtual) consertar(carroAtual); } },
-    { nome:'Kit de reparo portátil', preco:180, acao:()=>{ /* placeholder */ } }
-  ]}
-];
-
-function criarLoja(x, z, def) {
-  // prédio da loja
-  const l = 14, p = 12, a = 7;
-  caixa(l, a, p, mat(def.cor), x, a/2, z);
-  caixa(l+0.4, 0.4, p+0.4, matTelhado, x, a+0.2, z);
-  // porta
-  caixa(2.2, 3.2, 0.3, mat(0x222222), x, 1.6, z + p/2 + 0.1);
-  // letreiro
-  const letreiro = caixa(8, 1.2, 0.3, mat(0x111111, { emissive: def.cor, emissiveIntensity: 0.6 }), x, a + 1.2, z + p/2 + 0.2);
-  solido(x, z, l, p, a);
-
-  // ponto de entrada
-  const entrada = { x: x, z: z + p/2 + 1.5 };
-  lojas.push({ def, x, z, entrada, interior: false });
-}
-// posicionar lojas na cidade
-const centro = (i, j) => [-C + i * TAMANHO + TAMANHO / 2, -C + j * TAMANHO + TAMANHO / 2];
-[[2, 3, 0], [5, 1, 1], [8, 6, 2], [4, 8, 1]].forEach(([i, j, d]) => { const [x, z] = centro(i, j); criarLoja(x, z + 7, LOJAS_DEF[d]); });
-
-// Interior genérico (uma sala simples)
-let emInterior = false;
-let lojaAtual = null, escondidos = [];
-const interiorGroup = new THREE.Group();
-cena.add(interiorGroup);
-interiorGroup.visible = false;
-
-function montarInterior(def) {
-  // limpa
-  while (interiorGroup.children.length) interiorGroup.remove(interiorGroup.children[0]);
-  // chão
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), mat(0x333333));
-  chao.rotation.x = -Math.PI/2;
-  interiorGroup.add(chao);
-  // paredes
-  const paredeMat = mat(def.cor * 0.3 + 0x222222);
-  const p1 = new THREE.Mesh(new THREE.BoxGeometry(20, 8, 0.4), paredeMat); p1.position.set(0,4,-8); interiorGroup.add(p1);
-  const p2 = new THREE.Mesh(new THREE.BoxGeometry(20, 8, 0.4), paredeMat); p2.position.set(0,4,8); interiorGroup.add(p2);
-  const p3 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 8, 16), paredeMat); p3.position.set(-10,4,0); interiorGroup.add(p3);
-  const p4 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 8, 16), paredeMat); p4.position.set(10,4,0); interiorGroup.add(p4);
-  // teto
-  const teto = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), mat(0x222222));
-  teto.rotation.x = Math.PI/2; teto.position.y = 8;
-  interiorGroup.add(teto);
-  // luz interior
-  const luzInt = new THREE.PointLight(0xfff0dd, 1.2, 25);
-  luzInt.position.set(0, 6, 0);
-  interiorGroup.add(luzInt);
-  // balcão
-  const balcao = new THREE.Mesh(new THREE.BoxGeometry(8, 1.2, 1.5), mat(0x5a4030));
-  balcao.position.set(0, 0.6, -4);
-  interiorGroup.add(balcao);
-  // prateleiras
-  for (let i = -1; i <= 1; i++) {
-    const prat = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 0.4), mat(0x444444));
-    prat.position.set(i * 5, 2.5, -7.5);
-    interiorGroup.add(prat);
+// floresta instanciada: leve, densa nas áreas de mata e esparsa no campo
+{
+  const lista = [], livre = (x, z) => {
+    if (ESTRADAS.some(r => Math.abs(x - r) < 9) || EST_EW.some(z0 => Math.abs(z - z0) < 9)) return false;
+    if (VILAS.some(v => Math.hypot(x - v.x, z - v.z) < v.r + 8)) return false;
+    if (Math.hypot(x - MORRO.x, z - MORRO.z) < MORRO.r + 8 || Math.hypot(x - LAGOA.x, z - LAGOA.z) < LAGOA.r + 12) return false;
+    if (Math.hypot(x - ZE_POS[0], z - ZE_POS[1]) < 24) return false;
+    return !fazendas.some(([a, b]) => x > a - 15 && x < a + 40 && z > b - 15 && z < b + 52);
+  };
+  for (let n = 0; n < 260000 && lista.length < 6500; n++) {
+    const x = sortear(BORDA + 15, FIM - 5), z = sortear(-ALT, ALT);
+    if (foraDe(x, z) > -6 || !livre(x, z)) continue;
+    if (Math.random() > 0.07 + mataK(x, z) * 0.9) continue;
+    lista.push([x, altura(x, z), z, sortear(0.8, 1.6), Math.random() < 0.55 ? 0 : 1]);
   }
+  const bon = new THREE.Object3D(), copas = [new THREE.ConeGeometry(2, 5.5, 7), new THREE.IcosahedronGeometry(2, 0)], alturas = [4.6, 3.8];
+  const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.4, 2.8, 5), mat(0x5a3d22, { flatShading: true }), lista.length);
+  const cs = copas.map((g, k) => new THREE.InstancedMesh(g, mat(k ? 0x4a8f33 : 0x2c5e2c, { flatShading: true }), lista.filter(a => a[4] === k).length)), idx = [0, 0];
+  lista.forEach(([x, y, z, e, tipo], i) => {
+    bon.position.set(x, y + 1.4 * e, z); bon.scale.set(e, e, e); bon.updateMatrix(); tr.setMatrixAt(i, bon.matrix);
+    bon.position.set(x, y + alturas[tipo] * e, z); bon.updateMatrix(); cs[tipo].setMatrixAt(idx[tipo]++, bon.matrix);
+    solido(x, z, 0.8, 0.8);
+  });
+  cena.add(tr, ...cs);
 }
 
-function entrarLoja(loja) {
-  if (emInterior || carroAtual) return;
-  emInterior = true;
-  lojaAtual = loja;
-  montarInterior(loja.def);
-  interiorGroup.visible = true;
-  // esconde mundo
-  escondidos = cena.children.filter(c => c.visible && c !== interiorGroup && c !== camera && c !== sol && c !== hemi && c !== ambNoite && c !== ceu);
-  for (const c of escondidos) c.visible = false;
-  jogador.position.set(0, 0, 5);
-  jogador.rotation.y = Math.PI;
-  // mostra UI
-  el('lojaNome').textContent = loja.def.nome;
-  el('lojaItens').innerHTML = loja.def.itens.map((it, i) =>
-    `<div class="loja-item" data-i="${i}"><span>${it.nome}</span><span class="preco">$ ${it.preco}</span></div>`
-  ).join('');
-  el('lojaUI').style.display = 'flex';
-  document.exitPointerLock?.();
-}
-function sairLoja() {
-  if (!emInterior) return;
-  emInterior = false;
-  interiorGroup.visible = false;
-  for (const c of escondidos) c.visible = true;
-  const ent = lojaAtual.entrada;
-  jogador.position.set(ent.x, 0, ent.z + 2);
-  el('lojaUI').style.display = 'none';
-  lojaAtual = null;
-  travar();
-}
-el('lojaSair').onclick = sairLoja;
-el('lojaItens').onclick = e => {
-  const item = e.target.closest('.loja-item');
-  if (!item || !lojaAtual) return;
-  const it = lojaAtual.def.itens[+item.dataset.i];
-  if (dinheiro >= it.preco) {
-    dinheiro -= it.preco;
-    it.acao();
-    el('dinheiroVal').textContent = dinheiro;
-    legenda('', 'Comprou: ' + it.nome, 2);
-  } else {
-    legenda('', 'Dinheiro insuficiente!', 2);
-  }
-};
-
-// ===== LOCAIS COM ENTRADA =====
+// ===== LOCAIS COM ENTRADA (esconderijos, hospital, delegacia) =====
 const local = (letra, nome, i, j, cor, quem, roupa, cabelo, tipo) => { const [x, z] = centro(i, j); return { letra, nome, pos: [x, z + 7], cor, quem, roupa, cabelo, tipo }; };
 const QGS = [
   local('N', 'Oficina da Nena', 4, 4, 0xb5651d, 'Nena', '#e65100', 0x222222, 'mulher'),
   local('S', 'Bar do Sombra', 7, 5, 0x6a2c7a, 'Sombra', '#4a148c', 0x111111, 'homem'),
   local('I', 'Galpão da Iara', 1, 8, 0x2e7e76, 'Iara', '#00695c', 0x8a2f12, 'mulher'),
-  { letra: 'Z', nome: 'Rancho do Seu Zé', pos: [BORDA + 215, -40], cor: 0x9a6a40, quem: 'Seu Zé', roupa: '#5d4037', cabelo: 0xdddddd, tipo: 'idoso', rural: true }
+  { letra: 'Z', nome: 'Rancho do Seu Zé', pos: [ZE_POS[0], ZE_POS[1]], cor: 0x9a6a40, quem: 'Seu Zé', roupa: '#5d4037', cabelo: 0xdddddd, tipo: 'idoso', rural: true }
 ];
 const HOSP = local('H', 'Hospital Santa Luzia', 6, 4, 0xe53935, 'Dra. Helena', '#fafafa', 0x4a2c17, 'mulher');
 const DELEG = local('D', 'Delegacia Central', 9, 7, 0x1e55b3, 'Delegada Moura', '#1a237e', 0x111111, 'mulher');
@@ -717,7 +934,6 @@ for (const q of LOCAIS) {
     else caixa(1.6, 1.6, 1.6, matTex(texMadeira), x + dx, 0.9, z - 4.4);
     solido(x + dx, z - 4, 2.2, 2.4, 1.5);
   }
-  // parte de cima: parece um prédio comum e some quando você entra
   const topo = q.teto = new THREE.Group(); cena.add(topo); topo.userData.teto = true;
   caixa(14.4, 0.7, 12.8, mat(q.cor, { emissive: q.cor, emissiveIntensity: 0.25 }), x, 4.75, z, topo);
   if (q.rural) { const t = malha(new THREE.ConeGeometry(0.76, 1, 4), mat(0x8d3b2a, { flatShading: true }), x, 7, z, topo); t.geometry.rotateY(Math.PI / 4); t.scale.set(15.5, 3.8, 13.5); }
@@ -732,7 +948,7 @@ for (const q of LOCAIS) {
 }
 const dentroDe = () => LOCAIS.find(q => Math.abs(jogador.position.x - q.pos[0]) < 7 && Math.abs(jogador.position.z - q.pos[1]) < 6.3);
 
-// ===== PERSONAGEM =====
+// ===== PERSONAGEM (estilo GTA 3: blocos simples) =====
 const texJeans = textura(128, (g, t) => ruido(g, t, '#34548a', ['#2b4775', '#4667a0', '#5a79ad'], 2500, 2), 2, 2);
 function texCamisa(cor, estampa) {
   return textura(256, (g, t) => {
@@ -742,40 +958,35 @@ function texCamisa(cor, estampa) {
 }
 const peles = [0xf0c4a0, 0xd9a47c, 0xa9714b, 0x7a4b2e];
 function criarPessoa(camisa, calca, pele, cabelo) {
-  const g = new THREE.Group();
-  const corpo = new THREE.Group(); g.add(corpo);
-  const mPele = mat(pele, { roughness: 0.7 }), mCabelo = mat(cabelo, { roughness: 1 }), mTenis = mat(0xf4f4f4);
-  const capsula = (r, c, m, x, y, z, pai) => malha(new THREE.CapsuleGeometry(r, c, 4, 12), m, x, y, z, pai);
-  const bola = (r, m, x, y, z, pai) => malha(new THREE.SphereGeometry(r, 16, 12), m, x, y, z, pai);
-  const tronco = capsula(0.31, 0.42, camisa, 0, 1.42, 0, corpo); tronco.scale.set(1.15, 1, 0.72);
-  capsula(0.27, 0.08, calca, 0, 1.02, 0, corpo).scale.set(1.1, 1, 0.75);
-  caixa(0.64, 0.09, 0.42, 0x2a1c10, 0, 1.12, 0, corpo);
-  capsula(0.09, 0.1, mPele, 0, 1.92, 0, corpo);
-  const cabeca = bola(0.25, mPele, 0, 2.18, 0, corpo); cabeca.scale.set(0.95, 1.1, 1);
-  const topo = malha(new THREE.SphereGeometry(0.27, 16, 10, 0, 7, 0, Math.PI * 0.52), mCabelo, 0, 2.22, -0.02, corpo); topo.rotation.x = -0.3;
-  for (const s of [-1, 1]) {
-    bola(0.045, matBranco, s * 0.085, 2.21, 0.215, corpo);
-    bola(0.024, matPoste, s * 0.085, 2.21, 0.255, corpo);
-    caixa(0.1, 0.025, 0.03, mCabelo, s * 0.087, 2.28, 0.235, corpo);
-    bola(0.055, mPele, s * 0.245, 2.17, 0, corpo);
-  }
-  bola(0.043, mPele, 0, 2.13, 0.25, corpo);
-  caixa(0.12, 0.025, 0.02, 0x8a3b36, 0, 2.04, 0.232, corpo);
-  function membro(x, y, comp, r, mCima, mBaixo, ponta) {
+  const g = new THREE.Group(), corpo = new THREE.Group(); g.add(corpo);
+  const mPele = mat(pele, { flatShading: true }), mCabelo = mat(cabelo, { flatShading: true }), mTenis = mat(0xf4f4f4), mOlho = mat(0x111111);
+  caixa(0.68, 0.74, 0.36, camisa, 0, 1.42, 0, corpo);          // tronco
+  caixa(0.64, 0.28, 0.34, calca, 0, 1.0, 0, corpo);            // quadril
+  caixa(0.14, 0.14, 0.14, mPele, 0, 1.86, 0, corpo);           // pescoço
+  caixa(0.42, 0.46, 0.4, mPele, 0, 2.14, 0, corpo);            // cabeça
+  caixa(0.44, 0.14, 0.44, mCabelo, 0, 2.38, -0.01, corpo);     // cabelo
+  caixa(0.44, 0.34, 0.1, mCabelo, 0, 2.2, -0.19, corpo);
+  caixa(0.08, 0.08, 0.06, mPele, 0, 2.08, 0.22, corpo);        // nariz
+  for (const s of [-1, 1]) caixa(0.06, 0.07, 0.04, mOlho, s * 0.1, 2.17, 0.205, corpo);
+  function membro(x, y, comp, w, mCima, mBaixo, ponta) {
     const a = new THREE.Group(); a.position.set(x, y, 0); corpo.add(a);
-    capsula(r, comp - r, mCima, 0, -comp / 2, 0, a);
+    caixa(w, comp, w, mCima, 0, -comp / 2, 0, a);
     const b = new THREE.Group(); b.position.y = -comp; a.add(b);
-    capsula(r * 0.82, comp - r, mBaixo, 0, -comp / 2, 0, b);
+    caixa(w * 0.9, comp, w * 0.9, mBaixo, 0, -comp / 2, 0, b);
     ponta(b, -comp);
     return [a, b];
   }
-  const pe = (b, y) => { caixa(0.22, 0.14, 0.4, mTenis, 0, y - 0.01, 0.08, b); caixa(0.23, 0.05, 0.41, 0xcc2222, 0, y - 0.07, 0.08, b); };
-  const mao = (b, y) => bola(0.085, mPele, 0, y, 0, b);
-  g.pernas = [-1, 1].map(s => membro(s * 0.17, 1.03, 0.47, 0.14, calca, calca, pe));
-  g.bracos = [-1, 1].map(s => membro(s * 0.45, 1.69, 0.37, 0.105, camisa, mPele, mao));
+  const pe = (b, y) => caixa(0.24, 0.14, 0.4, mTenis, 0, y - 0.01, 0.07, b);
+  const mao = (b, y) => caixa(0.15, 0.15, 0.15, mPele, 0, y, 0, b);
+  g.pernas = [-1, 1].map(s => membro(s * 0.17, 1.03, 0.47, 0.26, calca, calca, pe));
+  g.bracos = [-1, 1].map(s => membro(s * 0.45, 1.69, 0.37, 0.2, camisa, mPele, mao));
   g.corpo = corpo;
   cena.add(g);
   return g;
+}
+function acessorio(p, tipo) {
+  if (tipo === 'chapeu') { const m = mat(0xd9b64a); caixa(0.78, 0.04, 0.78, m, 0, 2.4, 0, p.corpo); caixa(0.46, 0.16, 0.46, m, 0, 2.49, 0, p.corpo); }
+  else if (tipo === 'bone') { const m = mat(0xc62828); caixa(0.46, 0.14, 0.46, m, 0, 2.42, 0, p.corpo); caixa(0.4, 0.04, 0.22, m, 0, 2.38, 0.3, p.corpo); }
 }
 function variar(p, tipo, cabelo, saia) {
   const mc = mat(cabelo);
@@ -809,26 +1020,6 @@ function animar(p, fase, f, noAr) {
   });
   p.corpo.rotation.x = f * 0.14 + (p.curva || 0); p.corpo.rotation.y = Math.sin(fase) * f * 0.12;
   p.corpo.position.y = Math.abs(Math.cos(fase)) * f * 0.07;
-}
-function animarCombate(p, tipo, progresso) {
-  const k = Math.sin(progresso * Math.PI);
-  const [bd, be] = p.bracos;
-  if (tipo === 'soco') {
-    const lado = J.lado;
-    const braco = lado === 0 ? bd : be;
-    braco[0].rotation.x = -0.4 - k * 1.8;
-    braco[0].rotation.z = (lado === 0 ? -1 : 1) * k * 0.4;
-    braco[1].rotation.x = -0.3 - k * 1.2;
-    p.corpo.rotation.y = (lado === 0 ? 1 : -1) * k * 0.25;
-  } else if (tipo === 'chute') {
-    p.pernas[0][0].rotation.x = -0.3 - k * 1.6;
-    p.pernas[0][1].rotation.x = k * 0.9;
-    p.corpo.rotation.x = -k * 0.15;
-    bd[0].rotation.x = -0.8; be[0].rotation.x = -0.8;
-  } else if (tipo === 'defesa') {
-    bd[0].rotation.x = -1.4; bd[1].rotation.x = -1.6;
-    be[0].rotation.x = -1.4; be[1].rotation.x = -1.6;
-  }
 }
 
 const matJeans = matTex(texJeans);
@@ -892,7 +1083,6 @@ function criarCarro(cor, x, z, ang, tipo = 'sedan') {
     lataria(g, 2.15, 0.7, 4.6, mat(0x1a3a6e), 0.85, 0, capo);
     lataria(g, 1.95, 0.65, 2.4, matVidro, 1.5, -0.3, afinar);
     lataria(g, 1.7, 0.08, 1.5, mat(0x1a3a6e), 1.88, -0.3);
-    // giroflex
     caixa(0.9, 0.25, 0.5, mat(0x222222), 0, 2.05, -0.2, g.chassi);
     const giroR = caixa(0.35, 0.18, 0.35, mat(0xff2222, { emissive: 0xff0000, emissiveIntensity: 1 }), -0.25, 2.2, -0.2, g.chassi);
     const giroA = caixa(0.35, 0.18, 0.35, mat(0x2222ff, { emissive: 0x0000ff, emissiveIntensity: 1 }), 0.25, 2.2, -0.2, g.chassi);
@@ -999,18 +1189,21 @@ function impacto(c, wx, wz, forca) {
     else if (forca > 12) ferir((forca - 12) * 0.8);
   }
 }
-
+// ===== FIM DA PARTE 1 · cole a PARTE 2 logo abaixo desta linha =====
+  // ===== CONTINUAÇÃO (PARTE 2) =====
 const carros = [criarCarro(0xd32f2f, meio + 3.2, meio + 6, 0, 'esportivo'), criarCarro(0x111111, meio - 3.5, meio + 9, 0, 'moto')];
+carros.push(criarCarro(0x1565c0, JX + 8, JZ + 21, Math.PI / 2, 'sedan'));   // carro estacionado na saída da cadeia
 const urbanos = ['sedan', 'sedan', 'sedan', 'esportivo', 'picape', 'van', 'moto', 'moto'];
 for (let i = 0; i < 28; i++) {
   const rx = -C + Math.floor(sortear(1, QUADRAS)) * TAMANHO;
   const rz = -C + Math.floor(sortear(0, QUADRAS)) * TAMANHO + sortear(12, 30);
   carros.push(criarCarro(escolher(coresCarro), rx + 4.8, rz, 0, escolher(urbanos)));
 }
-for (const [fx, fz] of fazendas) {
+fazendas.forEach(([fx, fz], i) => {
   carros.push(criarCarro(escolher([0x2e7d32, 0xd32f2f, 0x1565c0]), fx - 11, fz + 4, 0, 'trator'));
-  carros.push(criarCarro(escolher(coresCarro), fx - 15, fz - 6, 0, escolher(['picape', 'moto', 'caminhao'])));
-}
+  if (i < 15) carros.push(criarCarro(escolher(coresCarro), fx - 15, fz - 6, 0, escolher(['picape', 'moto', 'caminhao'])));
+});
+for (const v of VILAS) for (let i = 0; i < 5; i++) carros.push(criarCarro(escolher(coresCarro), v.x + sortear(-60, 60), v.z + (i % 2 ? 3 : -3), Math.PI / 2, escolher(urbanos)));
 
 const transito = [];
 for (let i = 0; i < NUM_TRANSITO; i++) {
@@ -1019,34 +1212,28 @@ for (let i = 0; i < NUM_TRANSITO; i++) {
   const z1 = -C + b * TAMANHO + 3, z2 = -C + (b + 2) * TAMANHO - 3;
   const c = criarCarro(escolher(coresCarro), x1, (z1 + z2) / 2, 0, escolher(['sedan', 'sedan', 'esportivo', 'picape', 'van', 'moto', 'onibus', 'caminhao']));
   c.rota = [[x1, z1], [x1, z2], [x2, z2], [x2, z1]];
-  c.alvo = 1;
+  c.alvo = 1; c.ocupado = true;
   transito.push(c);
 }
 
 // ===== POLÍCIA =====
 const viaturas = [];
 function spawnViatura() {
-  // spawna longe do jogador
   const ang = Math.random() * Math.PI * 2;
-  const dist = 80 + Math.random() * 40;
-  let x = jogador.position.x + Math.cos(ang) * dist;
-  let z = jogador.position.z + Math.sin(ang) * dist;
+  const dist_ = 80 + Math.random() * 40;
+  let x = jogador.position.x + Math.cos(ang) * dist_;
+  let z = jogador.position.z + Math.sin(ang) * dist_;
   x = limitar(x, -BORDA + 10, BORDA - 10);
   z = limitar(z, -BORDA + 10, BORDA - 10);
   const v = criarCarro(0x1a3a6e, x, z, Math.atan2(jogador.position.x - x, jogador.position.z - z), 'policia');
-  v.policial = true;
-  v.alvoJogador = true;
-  v.tiroCD = 0;
-  viaturas.push(v);
-  todosCarros.push(v);
+  v.policial = true; v.alvoJogador = true; v.tiroCD = 0;
+  viaturas.push(v); todosCarros.push(v);
 }
 function adicionarProcurado(n) {
   const ant = procurado;
   procurado = Math.min(5, procurado + n);
-  tempoProcurado = 0;
-  ultimoCrime = performance.now();
+  tempoProcurado = 0; ultimoCrime = performance.now();
   if (procurado > ant) {
-    // spawna mais viaturas
     const qtd = procurado - viaturas.filter(v => v.vida > 0).length;
     for (let i = 0; i < Math.min(qtd, 2); i++) spawnViatura();
   }
@@ -1059,32 +1246,19 @@ function atualizarProcuradoHUD() {
   elp.textContent = '★'.repeat(procurado) + '☆'.repeat(5 - procurado);
 }
 function atualizarPolicia(dt) {
-  // baixa procurado com o tempo
   if (procurado > 0) {
     tempoProcurado += viaturas.some(v => v.vida > 0 && dist(v, jogador) < 60) ? dt : dt * 3;
-    if (tempoProcurado > 25 + procurado * 8) {
-      procurado--;
-      tempoProcurado = 0;
-      atualizarProcuradoHUD();
-    }
+    if (tempoProcurado > 25 + procurado * 8) { procurado--; tempoProcurado = 0; atualizarProcuradoHUD(); }
   }
-  // IA das viaturas
   for (const v of viaturas) {
     if (v.vida <= 0) continue;
-    // giroflex
     if (v.giroflex) {
       const t = performance.now() * 0.008;
       v.giroflex[0].material.emissiveIntensity = (Math.sin(t) > 0 ? 2 : 0.2);
       v.giroflex[1].material.emissiveIntensity = (Math.sin(t + Math.PI) > 0 ? 2 : 0.2);
     }
-    if (procurado <= 0) {
-      // vai embora
-      fisicaCarro(v, dt, 0.3, 0, false, false);
-      continue;
-    }
-    const dx = jogador.position.x - v.position.x;
-    const dz = jogador.position.z - v.position.z;
-    const d = Math.hypot(dx, dz);
+    if (procurado <= 0) { fisicaCarro(v, dt, 0.3, 0, false, false); continue; }
+    const dx = jogador.position.x - v.position.x, dz = jogador.position.z - v.position.z, d = Math.hypot(dx, dz);
     const angAlvo = Math.atan2(dx, dz);
     let dif = angAlvo - v.ang;
     while (dif > Math.PI) dif -= Math.PI * 2;
@@ -1092,20 +1266,15 @@ function atualizarPolicia(dt) {
     const lado = limitar(dif * 2, -1, 1);
     const acel = d > 12 ? 1 : d > 5 ? 0.4 : -0.3;
     fisicaCarro(v, dt, acel, lado, false, d > 30);
-    // atira se perto e a pé
     v.tiroCD -= dt;
     if (d < 35 && d > 6 && !carroAtual && v.tiroCD <= 0 && Math.abs(dif) < 0.4) {
       v.tiroCD = 0.7 + Math.random() * 0.5;
-      // raio de tiro
       const hit = Math.random() < 0.25 / Math.max(1, d / 15);
       if (hit) ferir(8 + Math.random() * 10);
-      // efeito visual
       const sx = Math.sin(v.ang), sz = Math.cos(v.ang);
-      efeito(v.position.x + sx * 2, v.position.y + 1.5, v.position.z + sz * 2,
-             jogador.position.x, jogador.position.y + 1.5, jogador.position.z);
+      efeito(v.position.x + sx * 2, v.position.y + 1.5, v.position.z + sz * 2, jogador.position.x, jogador.position.y + 1.5, jogador.position.z);
     }
   }
-  // remove viaturas mortas longe
   for (let i = viaturas.length - 1; i >= 0; i--) {
     if (viaturas[i].vida <= 0 && dist(viaturas[i], jogador) > 120) {
       cena.remove(viaturas[i]);
@@ -1114,9 +1283,12 @@ function atualizarPolicia(dt) {
       viaturas.splice(i, 1);
     }
   }
-  // spawna se precisar
-  if (procurado > 0 && viaturas.filter(v => v.vida > 0).length < Math.min(procurado, 4) && Math.random() < 0.01) {
-    spawnViatura();
+  if (procurado > 0 && viaturas.filter(v => v.vida > 0).length < Math.min(procurado, 4) && Math.random() < 0.01) spawnViatura();
+  // prisão: parado a pé com uma viatura em cima
+  if (procurado > 0 && !carroAtual && !J.anim && !J.preso && !J.morto && !cena_) {
+    const perto_ = viaturas.some(v => v.vida > 0 && dist(v, jogador) < 6);
+    J.cerco = perto_ && Math.hypot(fis.vx, fis.vz) < 3 ? (J.cerco || 0) + dt : Math.max(0, (J.cerco || 0) - dt);
+    if (J.cerco > 1.8) { J.cerco = 0; prender(); }
   }
 }
 
@@ -1129,7 +1301,7 @@ function objeto(m) { Object.assign(m, { vx: 0, vy: 0, vz: 0, base: m.position.y 
 for (let i = 0; i < 30; i++) objeto(malha(geoCone, matCone, -C + Math.floor(sortear(1, QUADRAS)) * TAMANHO + sortear(-3, 3), 0.45, sortear(-C, C)));
 const geoCaixote = new THREE.BoxGeometry(1, 1, 1);
 for (let i = 0; i < 40; i++) {
-  const x = BORDA + sortear(20, 1350), z = sortear(-4, 4);
+  const x = BORDA + sortear(20, 1650), z = sortear(-4, 4);
   objeto(malha(geoCaixote, matCerca, x, altura(x, z) + 0.5, z));
 }
 const geoFeno = new THREE.CylinderGeometry(0.9, 0.9, 1.3, 14); geoFeno.rotateZ(Math.PI / 2);
@@ -1187,7 +1359,89 @@ function criarAnimal(tipo, x, z) {
 }
 for (const [fx, fz] of fazendas) for (const tipo of ['vaca', 'cavalo', 'porco', 'ovelha', 'ovelha', 'galinha', 'galinha', 'cachorro']) criarAnimal(tipo, fx + sortear(-24, -8), fz + sortear(10, 40));
 for (let i = 0; i < 6; i++) criarAnimal('cachorro', -C + i * 2 * TAMANHO + 9, sortear(-C, C));
+for (let i = 0; i < 4; i++) { const v = escolher(VILAS); criarAnimal('cachorro', v.x + sortear(-40, 40), v.z + 4); }
+for (let i = 0; i < 5; i++) criarAnimal('cachorro', MORRO.x + sortear(-40, 40), MORRO.z + sortear(-40, 40));
 for (const p of pedestres) Object.assign(p, { fase: sortear(0, 6), caido: 0, vx: 0, vy: 0, vz: 0, hp: p.animal === 'vaca' || p.animal === 'cavalo' ? 180 : 100, medo: 0, raiva: 0, soco: 0 });
+
+// ===== POPULAÇÃO POR REGIÃO =====
+const FALAS_VILA = ['Aqui é tranquilo, só não mexe com ninguém.', 'O padre pediu ajuda pro telhado da igreja.', 'Você não é daqui, né?', 'Dizem que o Coronel manda até aqui.', 'Compra pão fresquinho na padaria!'];
+const FALAS_FAVELA = ['Aqui o morro cuida dos seus.', 'Cuidado onde pisa, forasteiro.', 'O Coronel não sobe aqui. A polícia dele também não.', 'Tá perdido? Aqui é o Morro do Corvo.', 'Fala baixo, tem criança dormindo.'];
+const FALAS_FAZENDA = ['Bom dia! A colheita tá boa esse ano.', 'Essas vacas dão mais trabalho que filho.', 'A chuva tá fazendo falta.', 'Se for pra cidade, leva um queijo pra Nena!', 'O trator do vizinho não liga nem com reza.'];
+const FALAS_PRAIA = ['Dia lindo pra praia, né?', 'A água hoje tá uma delícia.', 'Passa protetor, moço.', 'Cuidado com o sol!', 'O pescador do píer tá com sorte.'];
+const FALAS_CRIANCA = ['Pega eu!', 'Moço, tem moeda?', 'Minha mãe disse pra não falar com estranho.', 'Vamos brincar!'];
+const FALAS_PESCADOR = ['Shhh! Vai espantar os peixes.', 'Hoje já pegou três tainhas.', 'O mar tá generoso.'];
+const FALAS_VENDEDOR = ['Água gelada! Um real!', 'Olha a pipoca quentinha!', 'Bala, chiclete, chocolate!'];
+const FALAS_PAR = ['Aí ela disse que ia embora...', 'Sério?! E o que você respondeu?', 'Nem me fala, o preço do pão subiu de novo.', 'Você viu o que aconteceu ontem à noite?', 'Eu avisei, mas ninguém me escuta.', 'Dizem que o Coronel anda nervoso.'];
+const roupasHex = ['#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#eeeeee', '#fb8c00', '#ec407a', '#00897b', '#6d4c41'];
+const camMat = c => (roupas[c] ??= matTex(texCamisa(c)));
+function pessoa(o) {
+  const tp = o.tipo || escolher(['homem', 'mulher', 'homem', 'mulher', 'idoso', 'idosa']), velho = tp.startsWith('idos');
+  const cabelo = o.cabelo ?? (velho ? 0xdddddd : escolher([0x111111, 0x4a2c17, 0xc9a24a, 0x8a2f12]));
+  const p = criarPessoa(o.camisaMat || camMat(o.camisa || escolher(roupasHex)), o.calca || escolher(calcas), o.pele ?? escolher(peles), cabelo);
+  variar(p, tp, cabelo, escolher([0xad1457, 0x283593, 0x00695c, 0x4e342e]));
+  if (o.escala) p.scale.multiplyScalar(o.escala);
+  if (o.chapeu) acessorio(p, 'chapeu');
+  p.position.set(o.x, altura(o.x, o.z), o.z);
+  Object.assign(p, { vel: velho ? 1 : (o.vel ?? 1.8), rota: o.rota || [[o.x, o.z]], alvo: 0, fase: sortear(0, 6), caido: 0, vx: 0, vy: 0, vz: 0, hp: 100, medo: 0, raiva: 0, soco: 0, nome: o.nome, fala: o.fala, parado: o.parado, sentado: o.sentado, pose: o.pose, par: o.par, bravo: !!o.bravo, acao: o.acao ?? 1 });
+  if (o.olhar) p.rotation.y = Math.atan2(o.olhar[0] - o.x, o.olhar[1] - o.z);
+  pedestres.push(p);
+  return p;
+}
+function pontoLivre(cx, cz, r, folga = 1.2) {
+  for (let t = 0; t < 60; t++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (!colide(x, z, folga)) return [x, z]; }
+  return [cx, cz];
+}
+const rotaLivre = (cx, cz, r) => [0, 1, 2, 3].map(() => pontoLivre(cx, cz, r));
+function dupla(x, z, ang, falas, cfg = {}) {
+  const dx = Math.cos(ang) * 0.9, dz = -Math.sin(ang) * 0.9;
+  if (colide(x - dx, z - dz, 0.6) || colide(x + dx, z + dz, 0.6)) return;
+  pessoa({ ...cfg, x: x - dx, z: z - dz, parado: true, par: true, fala: falas, olhar: [x + dx, z + dz] });
+  pessoa({ ...cfg, x: x + dx, z: z + dz, parado: true, par: true, fala: falas, olhar: [x - dx, z - dz] }).fase += 1.5;
+}
+function vendedor(x, z, fala, camisa = '#fbc02d') {
+  if (colide(x, z, 0.8) || colide(x + 1.6, z, 0.6)) return;
+  pessoa({ x, z, camisa, tipo: 'homem', parado: true, acao: 2, nome: 'Vendedor', fala });
+  caixa(1.6, 1, 1, matBranco, x + 1.6, altura(x, z) + 0.5, z); caixa(1.7, 0.1, 1.1, mat(0xe53935), x + 1.6, altura(x, z) + 1.05, z);
+}
+{
+  // cidade: conversas nas calçadas e vendedores ambulantes
+  let feitos = 0;
+  for (let n = 0; n < 200 && feitos < 14; n++) {
+    const i = Math.floor(sortear(0, QUADRAS)), j = Math.floor(sortear(0, QUADRAS));
+    if (RESERVADOS.has(i + ',' + j) || (i === JI && j === JJ)) continue;
+    const [cx, cz] = centro(i, j); dupla(cx - 12.8, cz + sortear(-8, 8), Math.PI / 2, FALAS_PAR); feitos++;
+  }
+  for (let n = 0, f = 0; n < 100 && f < 6; n++) { const i = Math.floor(sortear(0, QUADRAS)), j = Math.floor(sortear(0, QUADRAS)); if (RESERVADOS.has(i + ',' + j) || (i === JI && j === JJ)) continue; const [cx, cz] = centro(i, j); vendedor(cx + 12.8, cz + sortear(-8, 8), FALAS_VENDEDOR); f++; }
+  // vilas
+  for (const v of VILAS) {
+    for (let k = 0; k < 12; k++) {
+      const a = sortear(15, 60), ew = k % 2 === 0, o = sortear(-25, 25);
+      const rota = ew ? [[v.x - a + o, v.z - 2.3], [v.x + a + o, v.z - 2.3], [v.x + a + o, v.z + 2.3], [v.x - a + o, v.z + 2.3]] : [[v.x - 2.3, v.z - a + o], [v.x - 2.3, v.z + a + o], [v.x + 2.3, v.z + a + o], [v.x + 2.3, v.z - a + o]];
+      pessoa({ x: rota[0][0], z: rota[0][1], rota, vel: 1.6, nome: 'Morador', fala: FALAS_VILA });
+    }
+    const px = v.x + 26, pz = v.z - 26;
+    for (let k = 0; k < 3; k++) dupla(px + sortear(-8, 8), pz + sortear(-8, 8), sortear(0, 3), FALAS_PAR, { nome: 'Morador' });
+    for (let k = 0; k < 3; k++) { const rota = rotaLivre(px, pz, 9); pessoa({ x: rota[0][0], z: rota[0][1], rota, tipo: 'homem', escala: 0.62, vel: 3, nome: 'Criança', fala: FALAS_CRIANCA }); }
+    vendedor(v.x - 12, v.z + 7, FALAS_VENDEDOR, '#43a047');
+  }
+  // favela: gente nas ruelas, crianças correndo
+  for (let k = 0; k < 18; k++) { const [x, z] = pontoLivre(MORRO.x, MORRO.z, MORRO.r - 6, 1.4); pessoa({ x, z, parado: true, acao: Math.floor(sortear(0, 4)), bravo: Math.random() < 0.4, nome: escolher(NOMES_INT), fala: FALAS_FAVELA, tipo: escolher(['homem', 'mulher', 'homem', 'idosa']) }); }
+  for (let k = 0; k < 6; k++) { const [ax, az] = pontoLivre(MORRO.x, MORRO.z, MORRO.r - 12), rota = rotaLivre(ax, az, 14); pessoa({ x: rota[0][0], z: rota[0][1], rota, vel: 1.6, nome: 'Morador', fala: FALAS_FAVELA }); }
+  for (let k = 0; k < 8; k++) { const [ax, az] = pontoLivre(MORRO.x, MORRO.z, MORRO.r - 12), rota = rotaLivre(ax, az, 10); pessoa({ x: rota[0][0], z: rota[0][1], rota, tipo: 'homem', escala: 0.6, vel: 3.2, nome: 'Criança', fala: FALAS_CRIANCA }); }
+  for (let k = 0; k < 3; k++) { const [x, z] = pontoLivre(MORRO.x, MORRO.z, MORRO.r - 10, 1.6); dupla(x, z, sortear(0, 3), FALAS_FAVELA, { nome: 'Morador' }); }
+  // fazendas: fazendeiro na lavoura, esposa na porta, peão com os bichos
+  fazendas.forEach(([fx, fz], i) => {
+    const rota = [[fx - 12, fz + 16], [fx + 22, fz + 16], [fx + 22, fz + 44], [fx - 12, fz + 44]];
+    pessoa({ x: rota[0][0], z: rota[0][1], rota, tipo: 'homem', chapeu: true, camisa: '#c0ca33', vel: 1.3, nome: 'Fazendeiro', fala: FALAS_FAZENDA });
+    pessoa({ x: fx + 3, z: fz + 8, tipo: 'mulher', parado: true, acao: 2, nome: 'Dona ' + escolher(['Maria', 'Rita', 'Zilda', 'Neusa']), fala: FALAS_FAZENDA });
+    if (i % 2 === 0) { const r2 = rotaLivre(fx - 16, fz + 25, 10); pessoa({ x: r2[0][0], z: r2[0][1], rota: r2, tipo: 'homem', chapeu: true, camisa: '#6d4c41', vel: 1.5, nome: 'Peão', fala: FALAS_FAZENDA }); }
+  });
+  // praia: gente sentada, caminhando, crianças e o pescador do píer
+  PRAIA_PTS.forEach(([x, z]) => { pessoa({ x, z, sentado: true, parado: true, camisaMat: mat(escolher(peles), { flatShading: true }), calca: mat(escolher([0xff7043, 0x29b6f6, 0xffee58])), nome: 'Banhista', fala: FALAS_PRAIA, tipo: escolher(['homem', 'mulher']) }); });
+  for (let k = 0; k < 8; k++) { const z0 = sortear(-290, 260), rota = [[oeste(z0) + 14, z0], [oeste(z0 + 30) + 14, z0 + 30], [oeste(z0 + 30) + 22, z0 + 30], [oeste(z0) + 22, z0]]; pessoa({ x: rota[0][0], z: rota[0][1], rota, vel: 1.4, camisaMat: mat(escolher(peles), { flatShading: true }), calca: mat(escolher([0xff7043, 0x29b6f6, 0xffee58])), nome: 'Banhista', fala: FALAS_PRAIA }); }
+  for (let k = 0; k < 4; k++) { const z0 = sortear(-280, 250), rota = [[oeste(z0) + 6, z0], [oeste(z0 + 10) + 6, z0 + 10], [oeste(z0 + 10) + 12, z0 + 10], [oeste(z0) + 12, z0]]; pessoa({ x: rota[0][0], z: rota[0][1], rota, tipo: 'homem', escala: 0.6, vel: 3, camisaMat: mat(escolher(peles), { flatShading: true }), calca: mat(0x26c6da), nome: 'Criança', fala: FALAS_CRIANCA }); }
+  pessoa({ x: PIER_X1 + 2.5, z: PIER_Z, tipo: 'idoso', chapeu: true, camisa: '#ef6c00', parado: true, pose: 'pescar', nome: 'Pescador', fala: FALAS_PESCADOR, olhar: [PIER_X1 - 20, PIER_Z] });
+}
 
 // ===== MOEDAS =====
 const moedas = [];
@@ -1195,8 +1449,18 @@ const geoMoeda = new THREE.CylinderGeometry(0.7, 0.7, 0.15, 20); geoMoeda.rotate
 const matMoeda = mat(0xffd700, { metalness: 0.7, roughness: 0.25, emissive: 0x664400 });
 for (let i = 0; i < NUM_MOEDAS; i++) {
   let x, z;
-  if (i % 3 === 0) { x = sortear(BORDA + 10, FIM - 20); z = sortear(-3, 3); }
-  else if (i % 3 === 1) { x = -C + Math.floor(sortear(0, QUADRAS + 1)) * TAMANHO; z = sortear(-C, C); }
+  const k = i % 5;
+  if (k === 0) { x = sortear(BORDA + 10, BORDA + 1600); z = sortear(-3, 3); }
+  else if (k === 4) {
+    for (let t = 0; t < 40; t++) {
+      const s = i % 3;
+      if (s === 0) { z = sortear(-300, 300); x = oeste(z) + sortear(8, 30); }
+      else if (s === 1) { const v = escolher(VILAS); x = v.x + sortear(-v.r + 12, v.r - 12); z = v.z + sortear(-v.r + 12, v.r - 12); }
+      else { x = MORRO.x + sortear(-60, 60); z = MORRO.z + sortear(-60, 60); }
+      if (!colide(x, z, 1.2)) break;
+    }
+  }
+  else if (k % 2 === 1) { x = -C + Math.floor(sortear(0, QUADRAS + 1)) * TAMANHO; z = sortear(-C, C); }
   else { z = -C + Math.floor(sortear(0, QUADRAS + 1)) * TAMANHO; x = sortear(-C, C); }
   moedas.push(malha(geoMoeda, matMoeda, x, altura(x, z) + 1.2, z));
 }
@@ -1205,9 +1469,9 @@ el('total').textContent = NUM_MOEDAS;
 
 // ===== CONTROLES =====
 const teclas = {};
-let carroAtual = null, camGiro = Math.PI, camAlt = 0.25, ultimoMouse = 0;
+let carroAtual = null, ultimoCarro = null, camGiro = Math.PI, camAlt = 0.25, ultimoMouse = 0;
 const eixo = (a, b, c, d) => (teclas[a] || teclas[b] ? 1 : 0) - (teclas[c] || teclas[d] ? 1 : 0);
-const J = { combo: 0, comboT: 0, dur: 0.3, acertou: true, fila: 0, alvo: null, giro: 0, esquiva: 0, apontando: 0, hp: 100, colete: 0, arma: 0, cd: 0, recarga: 0, golpe: 0, chute: false, lado: 0, caido: 0, morto: 0, dor: 0, semDano: 0 };
+const J = { combo: 0, comboT: 0, dur: 0.3, acertou: true, fila: 0, alvo: null, giro: 0, esquiva: 0, apontando: 0, hp: 100, colete: 0, arma: 0, cd: 0, recarga: 0, golpe: 0, chute: false, lado: 0, caido: 0, morto: 0, dor: 0, semDano: 0, preso: 0, cerco: 0 };
 let mirando = false, atirando = false, pausado = false, rodaAberta = false, rodaSel = 0, rx = 0, ry = 0, destino = null;
 
 const ARMAS = [
@@ -1289,6 +1553,9 @@ item(-C - 3, C - 2, 2, 0xdddddd);
 for (const [i, j] of [[1, 2], [8, 3], [5, 8]]) item(...centroQuadra(i, j), 'colete', 0x3388ff);
 for (const [i, j] of [[2, 7], [6, 3], [10, 6]]) item(...centroQuadra(i, j), 'vida', 0x33dd55);
 for (const [fx, fz] of fazendas) item(fx + 8, fz - 8, 'vida', 0x33dd55);
+item(MORRO.x + 20, MORRO.z + 30, 'colete', 0x3388ff);
+item(VILAS[0].x + 40, VILAS[0].z + 28, 'vida', 0x33dd55);
+item(VILAS[1].x - 40, VILAS[1].z + 28, 'colete', 0x3388ff);
 item(DELEG.pos[0] + 4.6, DELEG.pos[1] + 3, 4, 0xff3333).crime = true;   // armário da delegacia
 
 const comecou = () => estado === 'jogando';
@@ -1313,7 +1580,64 @@ function desenharRoda() {
   }).join('');
 }
 
-// ===== MENU =====
+// ===== MENU (com cidade animada ao fundo) =====
+(function menuAnim() {
+  const cv = el('menuBg'), g = cv.getContext('2d'); let W = 0, H = 0, mx = 0;
+  const camadas = [];
+  const estrelas = Array.from({ length: 110 }, () => [Math.random(), Math.random() * 0.5, Math.random() * 6]);
+  const gotas = Array.from({ length: 140 }, () => [Math.random(), Math.random(), 0.6 + Math.random()]);
+  const gerar = () => {
+    W = cv.width = innerWidth; H = cv.height = innerHeight; camadas.length = 0;
+    [[0.3, '#241a3a', 80, 170], [0.6, '#170f2a', 120, 250], [1, '#0b0716', 160, 340]].forEach(([vel, cor, hmin, hmax]) => {
+      const preds = []; let x = -60;
+      while (x < W * 1.6) {
+        const w = sortear(44, 100), h = sortear(hmin, hmax) * (H / 800), jan = [];
+        for (let i = 0; i < w / 13; i++) for (let j = 0; j < h / 17; j++) if (Math.random() < 0.3) jan.push([7 + i * 13, 9 + j * 17, Math.random() < 0.55 ? '#ffd27a' : '#7ad0ff', Math.random() * 6]);
+        preds.push({ x, w, h, jan }); x += w + sortear(0, 12);
+      }
+      camadas.push({ vel, cor, preds, larg: x });
+    });
+  };
+  gerar(); addEventListener('resize', gerar);
+  addEventListener('mousemove', e => mx = e.clientX / innerWidth - 0.5);
+  function laco(ts) {
+    requestAnimationFrame(laco);
+    if (el('menu').style.display === 'none') return;
+    const t = ts / 1000, chao = H * 0.86;
+    let c = g.createLinearGradient(0, 0, 0, chao); c.addColorStop(0, '#05040d'); c.addColorStop(0.55, '#2a1233'); c.addColorStop(1, '#7a2a3a');
+    g.fillStyle = c; g.fillRect(0, 0, W, H);
+    for (const [ex, ey, fase] of estrelas) { g.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * Math.abs(Math.sin(t * 1.3 + fase))})`; g.fillRect(ex * W, ey * H, 2, 2); }
+    g.fillStyle = '#f3e9c8'; g.beginPath(); g.arc(W * 0.8 + mx * -20, H * 0.2, 36, 0, 7); g.fill();
+    g.fillStyle = '#05040d'; g.beginPath(); g.arc(W * 0.8 + 14 + mx * -20, H * 0.2 - 6, 33, 0, 7); g.fill();
+    for (const l of camadas) {
+      const off = ((t * l.vel * 14 + mx * l.vel * 70) % l.larg + l.larg) % l.larg;
+      for (const rep of [-1, 0]) for (const b of l.preds) {
+        const x = b.x - off + rep * l.larg; if (x > W || x + b.w < 0) continue;
+        g.fillStyle = l.cor; g.fillRect(x, chao - b.h, b.w, b.h);
+        for (const [wx, wy, wc, ph] of b.jan) { if (Math.sin(t * 0.4 + ph) < -0.92) continue; g.fillStyle = wc; g.globalAlpha = 0.55 + 0.3 * l.vel; g.fillRect(x + wx, chao - b.h + wy, 5, 8); }
+        g.globalAlpha = 1;
+      }
+    }
+    g.fillStyle = '#0a0a10'; g.fillRect(0, chao, W, H - chao);
+    g.fillStyle = '#16161e'; g.fillRect(0, chao, W, 6);
+    g.fillStyle = '#c9a227'; for (let x = -((t * 160) % 80); x < W; x += 80) g.fillRect(x, chao + (H - chao) * 0.55, 40, 4);
+    // viatura passando
+    const px = ((t * 150) % (W + 500)) - 250, py = chao + (H - chao) * 0.25, k = Math.floor(t * 6) % 2;
+    const glow = g.createRadialGradient(px + 60, py, 5, px + 60, py, 200); glow.addColorStop(0, k ? 'rgba(255,40,40,.45)' : 'rgba(40,80,255,.45)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow; g.fillRect(px - 150, py - 200, 420, 400);
+    g.fillStyle = '#1a3a6e'; g.fillRect(px, py - 6, 120, 26); g.fillStyle = '#e9eef5'; g.fillRect(px + 35, py - 26, 54, 22); g.fillStyle = '#14222e'; g.fillRect(px + 41, py - 22, 18, 14); g.fillRect(px + 65, py - 22, 18, 14);
+    g.fillStyle = k ? '#ff2a2a' : '#2a4cff'; g.fillRect(px + 46, py - 33, 14, 7); g.fillStyle = k ? '#2a4cff' : '#ff2a2a'; g.fillRect(px + 64, py - 33, 14, 7);
+    g.fillStyle = '#111'; g.beginPath(); g.arc(px + 26, py + 20, 9, 0, 7); g.arc(px + 96, py + 20, 9, 0, 7); g.fill();
+    g.fillStyle = '#ffeeaa'; g.fillRect(px + 116, py, 6, 6);
+    // chuva
+    g.strokeStyle = 'rgba(180,200,255,.28)'; g.lineWidth = 1; g.beginPath();
+    for (const [gx, gy, v] of gotas) { const x = (gx * W + t * 60 * v) % W, y = ((gy + t * 0.9 * v) % 1) * H; g.moveTo(x, y); g.lineTo(x - 4, y + 16); }
+    g.stroke();
+    const nev = g.createLinearGradient(0, chao - 140, 0, chao); nev.addColorStop(0, 'rgba(120,60,90,0)'); nev.addColorStop(1, 'rgba(120,60,90,.35)'); g.fillStyle = nev; g.fillRect(0, chao - 140, W, 140);
+  }
+  requestAnimationFrame(laco);
+})();
+
 el('btnNovo').onclick = () => {
   el('menu').style.display = 'none';
   el('criar').style.display = 'flex';
@@ -1407,7 +1731,6 @@ function banner(t, sub) { el('titulao').innerHTML = t + '<small>' + sub + '</sma
 
 // ===== HISTÓRIA E MISSÕES =====
 const M = { n: 0, ativa: false, i: 0, passos: [], inimigos: [], veiculos: [], coisas: [], banner: 0, obj: '', alvo: null, contrato: null };
-const roupas = {}; // reaproveita texturas para não acumular memória
 function npc(x, z, camisa, cabelo, tipo = 'homem') {
   const p = criarPessoa(roupas[camisa] ??= matTex(texCamisa(camisa)), roupas.calca ??= mat(0x222226), peles[2], cabelo);
   variar(p, tipo, cabelo, 0x4e342e);
@@ -1417,6 +1740,11 @@ function npc(x, z, camisa, cabelo, tipo = 'homem') {
   return p;
 }
 for (const q of LOCAIS) { q.npc = npc(q.pos[0], q.pos[1] - 4.2, q.roupa, q.cabelo, q.tipo); q.npc.amigo = true; }
+// presos e guardas na cadeia
+for (const [dx, dz, cor, cab, guarda] of [[-5, 6, '#ef6c00', 0x111111], [5, 8, '#ef6c00', 0x4a2c17], [8, 3, '#ef6c00', 0x111111], [5, -5, '#263238', 0x111111, 1], [4, 11, '#263238', 0x111111, 1]]) {
+  const p = npc(JX + dx, JZ + dz, cor, cab);
+  if (guarda) p.amigo = true; else { p.vel = 1.2; p.rota = [[JX + dx - 3, JZ + dz], [JX + dx + 3, JZ + dz], [JX + dx + 3, JZ + dz + 3], [JX + dx - 3, JZ + dz + 3]]; }
+}
 function inimigo(x, z, armado, hp = 90) {
   const p = npc(x, z, '#161616', 0x111111);
   Object.assign(p, { capanga: true, armado, hp, vel: 3 });
@@ -1461,11 +1789,11 @@ const etapa = (tipo, ini, passo) => ({ tipo, ini, passo });
 const ir = (alvo, txt, r = 8) => etapa('ir', () => {}, () => { M.obj = txt; M.alvo = alvo; if (chegou(alvo, r)) return 'ok'; });
 const cena_m = planos => etapa('cena', () => cutscene(planos()), () => 'ok');
 function combate(onde, grupo, txt, ondas = 1) {
-  let onda;
-  const criar = () => grupo.forEach(([dx, dz, a, hp]) => { const p = inimigo(onde[0] + dx, onde[1] + dz, a, hp); if (onda > 1) p.raiva = 60; });
-  return etapa('combate', () => { M.inimigos.forEach(tirarPessoa); M.inimigos = []; onda = 1; criar(); }, () => {
-    const v = vivos(); M.obj = txt + ': ' + v.length + (ondas > 1 ? ' (onda ' + onda + '/' + ondas + ')' : ''); M.alvo = v[0] ? pos2(v[0]) : onde;
-    if (!v.length) { if (onda >= ondas) return 'ok'; onda++; criar(); legenda('', 'Chegou reforço!'); }
+  let onda_;
+  const criar = () => grupo.forEach(([dx, dz, a, hp]) => { const p = inimigo(onde[0] + dx, onde[1] + dz, a, hp); if (onda_ > 1) p.raiva = 60; });
+  return etapa('combate', () => { M.inimigos.forEach(tirarPessoa); M.inimigos = []; onda_ = 1; criar(); }, () => {
+    const v = vivos(); M.obj = txt + ': ' + v.length + (ondas > 1 ? ' (onda ' + onda_ + '/' + ondas + ')' : ''); M.alvo = v[0] ? pos2(v[0]) : onde;
+    if (!v.length) { if (onda_ >= ondas) return 'ok'; onda_++; criar(); legenda('', 'Chegou reforço!'); }
   });
 }
 function roubar(onde, tipo, cor, guardas, txt) {
@@ -1554,20 +1882,22 @@ function falas(q, lista) { // conversa dentro do local
 }
 const panorama = (p, quem, fala, l = 1) => [[p[0] - 40 * l, 34, p[1] + 55], [p[0] - 15 * l, 18, p[1] + 30], [p[0], 3, p[1]], quem, fala];
 const euAqui = (quem, fala, l = 1) => perto(jogador.position.x, jogador.position.z, quem, fala, l);
+const celaCam = (quem, fala, l = 1) => [[CELA[0] + 2.4 * l, 2.7, CELA[1] + 5.5], [CELA[0] + 1.2 * l, 2.3, CELA[1] + 3.8], [CELA[0], 1.8, CELA[1]], quem, fala];
 
 function intro() {
-  jogador.position.set(meio, 0, meio + 4); camGiro = Math.PI;
+  jogador.position.set(CELA[0], 0, CELA[1]); jogador.rotation.y = 0; camGiro = 0;
   const eu = nomeJogador;
   cutscene([
     [[-420, 160, 330], [-220, 100, 210], [0, 10, 0], '', 'PORTO BRASA. Uma cidade entre o mar e a serra, onde a polícia, os bancos e o porto respondem a um homem só.'],
     panorama(DELEG.pos, '', 'O Coronel Augusto Vargas. Ex-militar, empresário, "benfeitor". Dono de tudo o que dá lucro e de todos que têm preço.'),
     panorama(HOSP.pos, '', 'Há um ano, quatro pessoas tentaram abrir o cofre particular dele: Nena, Sombra, ' + eu + ' e o irmão mais novo, Caio.', -1),
     panorama(P(7, 7), '', 'Alguém entregou o plano. Houve tiros no estacionamento. Caio sumiu na fumaça e foi dado como morto.'),
-    perto(meio, meio + 4, eu, 'Peguei um ano. Trezentos e sessenta e cinco dias repetindo a mesma pergunta: quem vendeu a gente?'),
-    perto(meio, meio + 4, eu, 'O corpo do meu irmão nunca apareceu. E morto sem corpo, pra mim, é conversa mal contada.', -1),
+    celaCam('Guarda', 'Ei, ' + eu + '. Acabou o seu tempo. Pega as suas coisas e rua.'),
+    celaCam(eu, 'Peguei um ano. Trezentos e sessenta e cinco dias repetindo a mesma pergunta: quem vendeu a gente?'),
+    celaCam(eu, 'O corpo do meu irmão nunca apareceu. E morto sem corpo, pra mim, é conversa mal contada.', -1),
     panorama(NENA.pos, 'Nena (telefone)', 'Fiquei sabendo que te soltaram. Não vai pra casa, tem gente do Coronel te esperando lá.'),
     perto(NENA.porta[0], NENA.porta[1], 'Nena (telefone)', 'Vem pra minha oficina. Procura o N no mapa. E ouve: aqui ninguém te dá arma de graça. Ou compra, ou acha.', -1)
-  ], () => banner('SANGUE E ASFALTO', 'Capítulo 1 · Vá até a Oficina da Nena (N)'));
+  ], () => { banner('SANGUE E ASFALTO', 'Capítulo 1 · Vá até a Oficina da Nena (N)'); legenda('Guarda', 'Pela porta da frente. E não volta.', 5); });
 }
 
 const MISSOES = [
@@ -1639,7 +1969,12 @@ function interagir() {
   if (carroAtual || J.anim || J.morto || J.caido > 0) return false;
   if (M.ativa && M.passos[M.i].usar?.()) return true;
   const q = LOCAIS.find(q => dist(q.npc, jogador) < 5);
-  if (!q) return false;
+  if (!q) {
+    if (lojas.some(l => Math.hypot(l.entrada.x - jogador.position.x, l.entrada.z - jogador.position.z) < 4)) return false;
+    const n = pedestres.find(p => p.fala && p.caido <= 0 && !p.sumido && dist(p, jogador) < 3.2);
+    if (n) { legenda(n.nome || 'Morador', escolher(n.fala), 4); n.pausa = 3; n.rotation.y = Math.atan2(jogador.position.x - n.position.x, jogador.position.z - n.position.z); return true; }
+    return false;
+  }
   if (q === HOSP || q === DELEG) { servico(q); return true; }
   if (M.ativa) { legenda(q.quem, 'Termina o serviço primeiro.'); return true; }
   if (M.n >= MISSOES.length && (!M.contrato || M.contrato.dono !== q)) M.contrato = contrato(q);
@@ -1668,7 +2003,7 @@ function atualizarMissoes(dt) {
   const m = missaoAtual(), q = dentroDe();
   for (const g of LOCAIS) g.teto.visible = g !== q;
   if (M.ativa) {
-    if (J.morto) fimMissao('Você caiu');
+    if (J.morto || J.preso > 0) fimMissao(J.preso > 0 ? 'Você foi preso' : 'Você caiu');
     else {
       const r = M.passos[M.i].passo(dt);
       if (r === 'ok') { M.i++; if (M.i >= M.passos.length) fimMissao('ok'); else { M.passos[M.i].ini(); som(600, 0.2, 0.08, 'sine'); } }
@@ -1686,14 +2021,17 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
   if (!comecou() || e.repeat) return;
   if (emInterior) {
-    if (e.code === 'KeyE' || e.code === 'Escape') sairLoja();
+    if (painelAberto) { if (e.code === 'KeyE' || e.code === 'Escape') fecharPainel(); return; }
+    teclas[e.code] = true;
+    if (e.code === 'KeyE') interagirInterior();
+    if (e.code === 'Escape') sairLoja();
     return;
   }
   if (e.code === 'KeyP' || (e.code === 'Escape' && pausado)) return pausar(!pausado);
   if (pausado) return;
+  if (J.preso > 0) return;
   teclas[e.code] = true;
   if (e.code === 'KeyE') {
-    // tenta loja primeiro
     const lojaPerto = lojas.find(l => Math.hypot(l.entrada.x - jogador.position.x, l.entrada.z - jogador.position.z) < 4);
     if (interagir()) {} else if (lojaPerto && !carroAtual) entrarLoja(lojaPerto);
     else entrarOuSair();
@@ -1708,7 +2046,8 @@ addEventListener('keyup', e => { teclas[e.code] = false; if (e.code === 'KeyQ' |
 addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; atirando = mirando = false; });
 el('voltar').addEventListener('click', () => pausar(false));
 render.domElement.addEventListener('mousedown', e => {
-  if (!comecou() || pausado || emInterior) return;
+  if (!comecou() || pausado) return;
+  if (emInterior) { if (!painelAberto && !document.pointerLockElement) travar(); return; }
   if (!document.pointerLockElement) travar();
   if (e.button === 2) mirando = true;
   if (e.button === 0) { atirando = true; if (!carroAtual) usarArma(); }
@@ -1721,7 +2060,7 @@ document.addEventListener('pointerlockchange', () => {
   else if (travado) { travado = false; if (!pausado && comecou() && !emInterior) pausar(true); }
 });
 addEventListener('mousemove', e => {
-  if (pausado || !comecou() || emInterior) return;
+  if (pausado || !comecou() || (emInterior && painelAberto)) return;
   if (rodaAberta) {
     if (document.pointerLockElement) { rx = limitar(rx + e.movementX, -150, 150); ry = limitar(ry + e.movementY, -150, 150); }
     else { rx = e.clientX - innerWidth / 2; ry = e.clientY - innerHeight / 2; }
@@ -1775,7 +2114,7 @@ function atualizarAnim(dt) {
   const k = Math.min(1, A.t), entrando = A.tipo === 'entrar', q = entrando ? k : 1 - k;
   c.vx = c.vz = 0;
   if (A.porta) A.porta.rotation.y = -p.l * 1.25 * Math.min(1, Math.min(k, 1 - k) * 4.5);
-  const virado = c.ang - p.l * Math.PI / 2;                 // de frente para o veículo
+  const virado = c.ang - p.l * Math.PI / 2;
   const anda = suave(q / 0.3), sobe = suave((q - 0.45) / 0.45);
   const sx = A.ini[0] + (p.x - A.ini[0]) * (entrando ? anda : 1), sz = A.ini[1] + (p.z - A.ini[1]) * (entrando ? anda : 1);
   const bx = entrando ? sx : p.x, bz = entrando ? sz : p.z;
@@ -1787,7 +2126,7 @@ function atualizarAnim(dt) {
     if (moto) jogador.pernas[p.l > 0 ? 0 : 1][0].rotation.z = Math.sin(sobe * Math.PI) * -p.l * 1.3;
     else { jogador.corpo.rotation.x = 0.55 * Math.sin(sobe * Math.PI); jogador.corpo.position.y = -0.25 * Math.sin(sobe * Math.PI); }
   } else if (entrando && anda < 1) animar(jogador, A.t * 22, 0.55);
-  else { animar(jogador, 0, 0); jogador.bracos[0][0].rotation.x = -1.2; }          // puxa a porta
+  else { animar(jogador, 0, 0); jogador.bracos[0][0].rotation.x = -1.2; }
   if (k < 1) return;
   if (A.porta) c.remove(A.porta);
   jogador.pernas.forEach(([a]) => a.rotation.z = 0);
@@ -1795,11 +2134,25 @@ function atualizarAnim(dt) {
   if (entrando) { carroAtual = c; jogador.visible = moto; }
   else { jogador.position.set(p.x, altura(p.x, p.z), p.z); jogador.rotation.set(0, c.ang, 0); fis.vx = fis.vy = fis.vz = 0; }
 }
+// expulsa o motorista do carro de trânsito quando o jogador rouba o veículo
+function tirarMotorista(c) {
+  if (!c.ocupado) return;
+  c.ocupado = false;
+  const lado = -(ladoDaPorta(c)?.l ?? 1), d = c.T.raio + 0.9, ca = Math.cos(c.ang) * lado, sa = -Math.sin(c.ang) * lado;
+  const x = c.position.x + ca * d, z = c.position.z + sa * d;
+  const m = criarPessoa(escolher(camisas), escolher(calcas), escolher(peles), escolher([0x111111, 0x4a2c17, 0xc9a24a]));
+  m.position.set(x, altura(x, z), z);
+  Object.assign(m, { vel: 2, rota: [[x, z], [x + 4, z], [x + 4, z + 4], [x, z + 4]], alvo: 0, fase: 0, caido: 2.5, vx: ca * 4.5, vy: 3, vz: sa * 4.5, hp: 100, medo: 10, raiva: 0, soco: 0 });
+  pedestres.push(m);
+  legenda('Motorista', escolher(['Ei, meu carro!', 'Socorro! Tão roubando meu carro!', 'Seu maluco!']), 2.5);
+  adicionarProcurado(1);
+}
 function entrarOuSair() {
-  if (J.morto || J.caido > 0 || J.anim) return;
+  if (J.morto || J.caido > 0 || J.anim || J.preso > 0) return;
   if (carroAtual) {
     const c = carroAtual;
     if (Math.hypot(c.vx, c.vz) >= 8) return;
+    ultimoCarro = c;
     const p = ladoDaPorta(c);
     if (!p) { soltarJogador(c); return; }
     carroAtual = null; animVeiculo('sair', c, p); return;
@@ -1807,7 +2160,7 @@ function entrarOuSair() {
   const c = carroPerto();
   if (!c) return;
   const i = transito.indexOf(c);
-  if (i >= 0) { transito.splice(i, 1); carros.push(c); }
+  if (i >= 0) { transito.splice(i, 1); carros.push(c); tirarMotorista(c); }
   abrirRoda(false); mirando = false; c.vx = c.vz = 0;
   const p = ladoDaPorta(c);
   if (p) animVeiculo('entrar', c, p); else { carroAtual = c; jogador.visible = !!c.T.aberto; }
@@ -1815,18 +2168,32 @@ function entrarOuSair() {
 
 // ===== VIDA =====
 function ferir(d) {
-  if (J.morto || d <= 0 || J.esquiva > 0 || cena_) return;
+  if (J.morto || d <= 0 || J.esquiva > 0 || cena_ || J.preso > 0) return;
   if (J.anim) { J.anim.porta && J.anim.c.remove(J.anim.porta); J.anim = null; }
   const absorvido = Math.min(J.colete, d * 0.7);
   J.colete -= absorvido; J.hp -= d - absorvido; J.dor = 0.7; J.semDano = 0;
   if (J.hp <= 0) {
     J.hp = 0; J.morto = 4; abrirRoda(false);
     if (carroAtual) { jogador.position.copy(carroAtual.position); jogador.visible = true; carroAtual = null; }
-    el('morte').style.display = 'flex';
-    // perde procurado ao morrer
+    el('morte').textContent = 'VOCÊ MORREU'; el('morte').style.color = '#e33';
     procurado = 0;
     atualizarProcuradoHUD();
   }
+}
+function prender() {
+  if (J.preso > 0 || J.morto) return;
+  J.preso = 3.4; procurado = 0; atualizarProcuradoHUD(); abrirRoda(false);
+  const v = viaturas.find(v => v.vida > 0 && dist(v, jogador) < 6);
+  if (v) jogador.rotation.y = Math.atan2(v.position.x - jogador.position.x, v.position.z - jogador.position.z);
+  el('morte').style.color = '#6af';
+  legenda('Polícia', 'Parado! Mãos onde eu possa ver!', 2.5);
+}
+function soltarNaCela() {
+  el('morte').style.display = 'none'; el('morte').style.color = '#e33';
+  jogador.position.set(CELA[0], 0, CELA[1]); jogador.rotation.set(0, 0, 0); camGiro = 0;
+  jogador.corpo.position.y = 0; jogador.corpo.rotation.x = 0;
+  dinheiro = Math.floor(dinheiro * 0.9); el('dinheiroVal').textContent = dinheiro;
+  legenda('Guarda', 'Liberado por falta de provas. Dessa vez.', 4);
 }
 function ejetar(c, forca) {
   const sx = Math.sin(c.ang), sz = Math.cos(c.ang);
@@ -1849,7 +2216,6 @@ function efeito(x, y, z, fx, fy, fz) {
   const m = malha(geoLinha, matLinha, (x + fx) / 2, (y + fy) / 2, (z + fz) / 2, cena, false);
   m.scale.z = Math.hypot(fx - x, fy - y, fz - z); m.lookAt(fx, fy, fz); m.t = 0.06; efeitos.push(m);
 }
-// sons simples gerados por código
 let audio = null;
 function som(freq, dur, vol = 0.15, tipo = 'square') {
   try {
@@ -1887,8 +2253,8 @@ function alvoProximo(raio) {
   return melhor;
 }
 function golpear(chute) {
-  if (J.anim || J.caido > 0 || J.morto || J.esquiva > 0) return;
-  if (J.cd > 0) { J.fila = chute ? 2 : 1; return; }    // guarda o próximo golpe do combo
+  if (J.anim || J.caido > 0 || J.morto || J.esquiva > 0 || J.preso > 0) return;
+  if (J.cd > 0) { J.fila = chute ? 2 : 1; return; }
   const a = ARMAS[J.arma].melee ? ARMAS[J.arma] : ARMAS[0];
   J.combo = J.comboT > 0 ? (J.combo + 1) % 3 : 0; J.comboT = 1.1;
   J.chute = chute; J.dur = chute ? 0.5 : J.combo === 2 ? 0.46 : 0.32;
@@ -1902,12 +2268,12 @@ function atualizarGolpe(dt) {
   if (J.golpe <= 0 || carroAtual || J.caido > 0 || J.morto) return;
   jogador.rotation.y = J.giro;
   const sx = Math.sin(J.giro), sz = Math.cos(J.giro), k = 1 - J.golpe / J.dur;
-  if (J.alvo && k < 0.45 && dist(J.alvo, jogador) > 1.25) { // avança até o alvo
+  if (J.alvo && k < 0.45 && dist(J.alvo, jogador) > 1.25) {
     const x = jogador.position.x + sx * 11 * dt, z = jogador.position.z + sz * 11 * dt;
     if (!colide(x, z, 0.5)) { jogador.position.x = x; jogador.position.z = z; }
   }
   if (J.acertou || k < 0.45) return;
-  J.acertou = true;       // o dano acontece no momento do impacto
+  J.acertou = true;
   const a = ARMAS[J.arma].melee ? ARMAS[J.arma] : ARMAS[0], forte = J.chute || J.combo === 2;
   for (const p of pedestres) {
     const dx = p.position.x - jogador.position.x, dz = p.position.z - jogador.position.z, d = Math.hypot(dx, dz);
@@ -1938,7 +2304,7 @@ function paredeEm(x, y, z) {
 }
 function usarArma() {
   const a = ARMAS[J.arma];
-  if (carroAtual || J.anim || J.morto || J.caido > 0 || rodaAberta || emInterior) return;
+  if (carroAtual || J.anim || J.morto || J.caido > 0 || J.preso > 0 || rodaAberta || emInterior) return;
   if (a.melee) return golpear(false);
   if (J.cd > 0 || J.recarga) return;
   if (!a.mun) return recarregar();
@@ -1946,7 +2312,6 @@ function usarArma() {
   if (!mirando && !J.apontando) camAlt = Math.min(camAlt, 0.06);
   J.apontando = 1.3;
   jogador.rotation.y = camGiro;
-  // ajuda de mira: puxa para o alvo que está quase no centro
   atualizarCamera(0.016);
   for (const p of pedestres) {
     if (p.caido > 0 || p.amigo) continue;
@@ -1960,12 +2325,12 @@ function usarArma() {
     const esp = a.esp * (mirando ? 0.7 : 1.5);
     const g = camGiro + sortear(-esp, esp), v = camAlt + sortear(-esp, esp);
     const dx = Math.sin(g) * Math.cos(v), dy = -Math.sin(v), dz = Math.cos(g) * Math.cos(v);
-    const perto = pedestres.filter(p => !p.amigo && dist(p, jogador) < 120);
+    const perto_ = pedestres.filter(p => !p.amigo && dist(p, jogador) < 120);
     let x, y, z;
     for (let t = 3; t < 110; t += 0.3) {
       x = o.x + dx * t; y = o.y + dy * t; z = o.z + dz * t;
       if (paredeEm(x, y, z)) break;
-      const p = perto.find(p => p.caido <= 0 && Math.hypot(p.position.x - x, p.position.z - z) < (p.animal ? 0.8 : 0.6) && y > p.position.y && y < p.position.y + (p.animal ? 1.9 : 2.6));
+      const p = perto_.find(p => p.caido <= 0 && Math.hypot(p.position.x - x, p.position.z - z) < (p.animal ? 0.8 : 0.6) && y > p.position.y && y < p.position.y + (p.animal ? 1.9 : 2.6));
       if (p) { machucar(p, y > p.position.y + 2 && !p.animal ? a.dano * 2.5 : a.dano, dx, dz); break; }
       const c = todosCarros.find(c => c !== carroAtual && Math.hypot(c.position.x - x, c.position.z - z) < 1.4 && y > c.position.y + 0.3 && y < c.position.y + 2);
       if (c) { c.vida = Math.max(0, c.vida - a.dano * 0.25); c.vx += dx * 0.3 / c.T.massa; c.vz += dz * 0.3 / c.T.massa; soltarFumaca(x, y, z); marca = 0.1; if (c.policial) adicionarProcurado(2); break; }
@@ -1993,13 +2358,15 @@ function gravidade(o, dt) {
   }
 }
 const batePredio = (x, z, ang, c) => [-c.T.meio, 0, c.T.meio].some(d => colide(x + Math.sin(ang) * d, z + Math.cos(ang) * d, c.T.raio));
+// terra batida: fora das ruas asfaltadas, das estradas e das vilas
+const ruralPos = (x, z) => x > BORDA && EST_EW.every(z0 => Math.abs(z - z0) > 6) && ESTRADAS.every(r => Math.abs(x - r) > 6) && !VILAS.some(v => Math.hypot(x - v.x, z - v.z) < v.r);
 
 function fisicaCarro(c, dt, acel, lado, freio, turbo) {
   const T = c.T, sx = Math.sin(c.ang), sz = Math.cos(c.ang);
   let frente = c.vx * sx + c.vz * sz;
   let lat = c.vx * sz - c.vz * sx;
   const antes = frente;
-  const rural = c.position.x > BORDA && Math.abs(c.position.z) > 6 && Math.abs(c.position.x - XR) > 6 && Math.abs(c.position.x - XR2) > 6 && Math.abs(c.position.x - XR3) > 6;
+  const rural = ruralPos(c.position.x, c.position.z);
   if (c.noChao) {
     const motor = c.vida > 0 ? T.motor * (turbo ? 1.45 : 1) * (0.4 + 0.6 * c.vida / 100) : 0;
     const vmax = T.vmax * (turbo ? 1.15 : 1);
@@ -2086,17 +2453,19 @@ function batidasEntreCarros() {
 }
 
 function andar(dt) {
-  if (emInterior) {
-    // movimento simples no interior
+  if (emInterior) { // dentro de prédios: anda com colisão nos móveis
     const f = eixo('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'), l = eixo('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft');
-    const v = 5;
-    jogador.position.x += (Math.sin(camGiro) * f - Math.cos(camGiro) * l) * v * dt;
-    jogador.position.z += (Math.cos(camGiro) * f + Math.sin(camGiro) * l) * v * dt;
-    jogador.position.x = limitar(jogador.position.x, -9, 9);
-    jogador.position.z = limitar(jogador.position.z, -7, 7);
-    jogador.position.y = 0;
-    if (f || l) jogador.rotation.y = camGiro;
-    animar(jogador, performance.now() * 0.01, Math.min(1, Math.hypot(f, l)), false);
+    const v = teclas.ShiftLeft || teclas.ShiftRight ? 7 : 4.5;
+    const ax = Math.sin(camGiro) * f - Math.cos(camGiro) * l, az = Math.cos(camGiro) * f + Math.sin(camGiro) * l, n = Math.hypot(ax, az) || 1;
+    if (f || l) {
+      const nx = jogador.position.x + ax / n * v * dt, nz = jogador.position.z + az / n * v * dt;
+      if (livreInt(nx, jogador.position.z)) jogador.position.x = nx;
+      if (livreInt(jogador.position.x, nz)) jogador.position.z = nz;
+      const alvo = Math.atan2(ax, az);
+      jogador.rotation.y += Math.atan2(Math.sin(alvo - jogador.rotation.y), Math.cos(alvo - jogador.rotation.y)) * Math.min(1, 12 * dt);
+    }
+    jogador.position.y = 0; fis.vx = fis.vz = 0;
+    animar(jogador, performance.now() * 0.01 * (v / 4.5), f || l ? 0.7 : 0, false);
     return;
   }
   const f = eixo('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'), l = eixo('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft');
@@ -2126,12 +2495,12 @@ function andar(dt) {
   const a = ARMAS[J.arma], [bd, be] = jogador.bracos, corpo = jogador.corpo;
   const apontar = mirando || J.apontando > 0;
   if (apontar && !a.melee) jogador.rotation.y = camGiro;
-  if (rapidez < 0.4 && fis.noChao) { corpo.position.y = Math.sin(quadro * 0.045) * 0.012; bd[0].rotation.x = Math.sin(quadro * 0.045) * 0.04; } // respiração
+  if (rapidez < 0.4 && fis.noChao) { corpo.position.y = Math.sin(quadro * 0.045) * 0.012; bd[0].rotation.x = Math.sin(quadro * 0.045) * 0.04; }
   if (!a.melee) {
     bd[0].rotation.x = apontar ? -Math.PI / 2 + camAlt : -0.35; bd[1].rotation.x = apontar ? 0 : -0.5;
     if (apontar && J.arma > 2) { be[0].rotation.x = -1.3 + camAlt; be[0].rotation.z = -0.5; be[1].rotation.x = -0.4; }
     if (J.recarga) { be[0].rotation.x = -1; be[1].rotation.x = -1.4 + Math.sin(J.recarga * 14) * 0.3; }
-  } else if (mirando) { // guarda
+  } else if (mirando) {
     jogador.bracos.forEach(([x, y], i) => { x.rotation.x = -0.95; x.rotation.z = (i ? -1 : 1) * 0.15; y.rotation.x = -1.95; });
     corpo.rotation.x = 0.18;
   }
@@ -2202,22 +2571,22 @@ function mover(p, dx, dz, v, dt) {
   p.rotation.y = Math.atan2(dx, dz);
 }
 const FALAS = ['E aí, beleza?', 'Que calor é esse...', 'Olha por onde anda!', 'O Coronel manda até na polícia, sabia?', 'Hoje o ônibus atrasou de novo.', 'Bonita a camisa!'];
-function atacar(p, perto, dt) { // golpe com preparo, dá tempo de defender
+function atacar(p, perto_, dt) { // golpe com preparo, dá tempo de defender
   p.soco = (p.soco || 0) - dt;
   if (p.prep > 0) {
     p.prep -= dt;
     if (p.prep <= 0) {
       p.golpeando = 0.25;
-      if (perto < 1.9) {
+      if (perto_ < 1.9) {
         if (mirando && ARMAS[J.arma].melee) { som(420, 0.08, 0.15); p.soco = 0.5; p.dor = 0.4; legenda('', 'Defendeu!', 0.8); }
         else { ferir(p.capanga ? 11 : 8); if (!J.esquiva) { tremor = 0.25; som(130, 0.15, 0.25); } }
       }
     }
-  } else if (perto < 1.7 && p.soco <= 0) { p.prep = 0.45; p.soco = sortear(1.1, 1.9); }
+  } else if (perto_ < 1.7 && p.soco <= 0) { p.prep = 0.45; p.soco = sortear(1.1, 1.9); }
 }
-function atirarEm(p, perto, dt) {
+function atirarEm(p, perto_, dt) {
   p.soco = (p.soco || 1) - dt;
-  if (p.soco > 0 || perto > 32) return;
+  if (p.soco > 0 || perto_ > 32) return;
   p.soco = sortear(1.1, 2.2);
   const y = p.position.y + 1.7;
   for (let k = 0.1; k < 0.95; k += 0.05) if (paredeEm(p.position.x + (jogador.position.x - p.position.x) * k, y, p.position.z + (jogador.position.z - p.position.z) * k)) return;
@@ -2229,7 +2598,7 @@ function atirarEm(p, perto, dt) {
 function atualizarPedestres(dt) {
   const foco = cena_ ? camera.position : jogador.position;
   for (const p of pedestres) {
-    const perto = dist(p, jogador);
+    const perto_ = dist(p, jogador);
     p.visible = !p.sumido && !emInterior && Math.hypot(p.position.x - foco.x, p.position.z - foco.z) < 130;
     if (p.sumido) continue;
     p.dor = Math.max(0, (p.dor || 0) - dt); p.golpeando = Math.max(0, (p.golpeando || 0) - dt);
@@ -2237,7 +2606,7 @@ function atualizarPedestres(dt) {
     if (p.caido > 0) {
       const v = voar(p, dt, 0.25);
       p.caido -= dt;
-      const deitar = p.caido < 0.6 && p.hp > 0 ? p.caido / 0.6 : 1;     // levanta devagar
+      const deitar = p.caido < 0.6 && p.hp > 0 ? p.caido / 0.6 : 1;
       if (p.animal) p.rotation.z = Math.PI / 2 * deitar; else p.rotation.x = v > 2 ? p.rotation.x + v * dt : p.rotation.x + (-Math.PI / 2 * deitar - p.rotation.x) * Math.min(1, 10 * dt);
       if (p.caido <= 0) { p.rotation.x = p.rotation.z = 0; p.vx = p.vy = p.vz = 0; if (p.hp <= 0) { p.hp = 100; p.medo = p.raiva = 0; p.position.set(p.rota[0][0], altura(...p.rota[0]), p.rota[0][1]); } }
     } else if (p.amigo) {
@@ -2248,41 +2617,48 @@ function atualizarPedestres(dt) {
       if (!p.capanga && p.hp > 0 && p.hp < 100) p.hp += dt * 1.5;
       let v = p.vel * (ferido ? 0.55 : 1), dx = 0, dz = 0;
       if (p.dor > 0) v = 0;
-      else if (p.raiva > 0 && !J.morto && !cena_ && perto < 45) {
+      else if (p.raiva > 0 && !J.morto && !cena_ && perto_ < 45) {
         if (!p.capanga) p.raiva -= dt;
         dx = jogador.position.x - p.position.x; dz = jogador.position.z - p.position.z;
-        v = perto > (p.armado ? 16 : 1.45) ? (ferido ? 2.8 : 4.8) : 0;
+        v = perto_ > (p.armado ? 16 : 1.45) ? (ferido ? 2.8 : 4.8) : 0;
         if (v) mover(p, dx, dz, v, dt); else p.rotation.y = Math.atan2(dx, dz);
-        if (p.armado) atirarEm(p, perto, dt); else if (!carroAtual) atacar(p, perto, dt);
-      } else if (p.capanga) { v = 0; if (perto < (p.armado ? 30 : 18) && !cena_) p.raiva = 20; }
+        if (p.armado) atirarEm(p, perto_, dt); else if (!carroAtual) atacar(p, perto_, dt);
+      } else if (p.capanga) { v = 0; if (perto_ < (p.armado ? 30 : 18) && !cena_) p.raiva = 20; }
       else if (p.medo > 0) {
         p.medo -= dt; v = p.vel * (ferido ? 1.4 : 3);
         mover(p, p.position.x - jogador.position.x, p.position.z - jogador.position.z, v, dt);
+      } else if (p.parado || p.sentado) { // conversando, vendendo, sentado na areia, pescando
+        v = 0;
+        if (!p.par && !p.pose && perto_ < 6) p.rotation.y = Math.atan2(jogador.position.x - p.position.x, jogador.position.z - p.position.z);
+        if (p.par && perto_ < 9 && !falaT && !cena_ && Math.random() < dt * 0.1) legenda(p.nome || 'Pedestre', escolher(p.fala || FALAS), 3.5);
       } else if (p.pausa > 0) {
         p.pausa -= dt; v = 0;
-        if (perto < 5) p.rotation.y = Math.atan2(jogador.position.x - p.position.x, jogador.position.z - p.position.z);
-      } else if (perto < 160 || cena_) {
+        if (perto_ < 5) p.rotation.y = Math.atan2(jogador.position.x - p.position.x, jogador.position.z - p.position.z);
+      } else if (perto_ < 160 || cena_) {
         let [tx, tz] = p.rota[p.alvo];
         dx = tx - p.position.x; dz = tz - p.position.z;
         if (Math.hypot(dx, dz) < 0.4) {
           if (p.animal) p.rota = [[p.casa[0] + sortear(-9, 9), p.casa[1] + sortear(-9, 9)]];
-          else p.alvo = (p.alvo + 1) % 4;
+          else p.alvo = (p.alvo + 1) % p.rota.length;
         } else mover(p, dx, dz, v, dt);
         if (Math.random() < dt * 0.06) { p.pausa = sortear(2, 6); p.acao = Math.floor(sortear(0, 4)); }
-        if (!p.animal && perto < 2.5 && !falaT && !carroAtual && Math.random() < dt * 0.5) { legenda('Pedestre', escolher(FALAS), 2.5); p.pausa = 2.5; p.acao = 1; }
+        if (!p.animal && perto_ < 2.5 && !falaT && !carroAtual && Math.random() < dt * 0.5) { legenda(p.nome || 'Pedestre', escolher(p.fala || FALAS), 2.5); p.pausa = 2.5; p.acao = 1; }
       }
       p.fase += dt * v * (ferido ? 3.2 : 2.5);
+      if (p.parado) p.fase += dt * 2;
       if (p.visible) {
         if (p.animal) p.patas.forEach((q, i) => q.rotation.x = v ? Math.sin(p.fase + (i === 1 || i === 2 ? Math.PI : 0)) * 0.5 : 0);
         else {
-          animar(p, p.fase, v > 3 ? 0.9 : v ? 0.45 : 0);
+          if (p.sentado && !(p.medo > 0) && !(p.raiva > 0)) sentar(p);
+          else animar(p, p.fase, v > 3 ? 0.9 : v ? 0.45 : 0);
           const [bd, be] = p.bracos, t = quadro * 0.08 + p.fase;
-          if (!v && p.pausa > 0) {
-            if (p.acao === 0) { bd[0].rotation.x = -0.5; bd[1].rotation.x = -2.2; p.corpo.rotation.x = 0.12; }              // celular
-            else if (p.acao === 1) { bd[0].rotation.x = -0.7 + Math.sin(t) * 0.3; bd[1].rotation.x = -1.1; be[1].rotation.x = -0.6 + Math.sin(t * 1.3) * 0.4; } // conversa
-            else if (p.acao === 2) { bd[0].rotation.x = -2.7; bd[1].rotation.x = -0.4 + Math.sin(t * 2) * 0.5; }            // acena
-            else { bd[0].rotation.x = be[0].rotation.x = -2.9; p.corpo.rotation.x = -0.1; }                               // alonga
+          if (!v && (p.pausa > 0 || p.parado) && !p.sentado && !(p.medo > 0)) {
+            if (p.acao === 0) { bd[0].rotation.x = -0.5; bd[1].rotation.x = -2.2; p.corpo.rotation.x = 0.12; }
+            else if (p.acao === 1) { bd[0].rotation.x = -0.7 + Math.sin(t) * 0.3; bd[1].rotation.x = -1.1; be[1].rotation.x = -0.6 + Math.sin(t * 1.3) * 0.4; }
+            else if (p.acao === 2) { bd[0].rotation.x = -2.7; bd[1].rotation.x = -0.4 + Math.sin(t * 2) * 0.5; }
+            else { bd[0].rotation.x = be[0].rotation.x = -2.9; p.corpo.rotation.x = -0.1; }
           }
+          if (p.pose === 'pescar' && !(p.medo > 0)) { bd[0].rotation.x = be[0].rotation.x = -1.15; bd[1].rotation.x = be[1].rotation.x = -0.5; p.corpo.rotation.x = 0.1; }
           if (ferido && p.hp > 0) { be[0].rotation.x = -0.6; be[1].rotation.x = -1.7; p.corpo.rotation.x += 0.25; p.pernas[1][0].rotation.x *= 0.35; }
           if (p.raiva > 0 && !p.armado) { bd[0].rotation.x = be[0].rotation.x = -0.9; bd[1].rotation.x = be[1].rotation.x = -1.8; }
           if (p.armado && p.raiva > 0) { bd[0].rotation.x = -1.57; bd[1].rotation.x = 0; }
@@ -2301,8 +2677,8 @@ function suavizar(p, dt) {
   const k = Math.min(1, dt * 20), alvos = [];
   for (const [a, b] of [...p.pernas, ...p.bracos]) alvos.push([a.rotation, 'x'], [a.rotation, 'z'], [b.rotation, 'x']);
   alvos.push([p.corpo.rotation, 'x'], [p.corpo.rotation, 'y']);
-  p.pose ??= alvos.map(([o, e]) => o[e] || 0);
-  alvos.forEach(([o, e], i) => { p.pose[i] += ((o[e] || 0) - p.pose[i]) * k; o[e] = p.pose[i]; });
+  p.pose_ ??= alvos.map(([o, e]) => o[e] || 0);
+  alvos.forEach(([o, e], i) => { p.pose_[i] += ((o[e] || 0) - p.pose_[i]) * k; o[e] = p.pose_[i]; });
 }
 
 function atualizarObjetos(dt) {
@@ -2333,41 +2709,27 @@ function soltarFumaca(x, y, z) {
 // ===== DIA / NOITE =====
 function atualizarDiaNoite(dt) {
   hora = (hora + VELOCIDADE_TEMPO * dt) % 24;
-  // fator dia (1 = meio-dia, 0 = meia-noite)
-  const ang = ((hora - 6) / 12) * Math.PI; // 6h = 0, 18h = PI
+  const ang = ((hora - 6) / 12) * Math.PI;
   const dia = Math.max(0, Math.sin(ang));
   const noite = 1 - dia;
-
-  // sol
   sol.intensity = 0.3 + dia * 2.3;
   sol.color.setHSL(0.12, 0.3, 0.5 + dia * 0.4);
-  const solAlt = Math.sin(ang) * 80;
-  const solX = Math.cos(ang) * 100;
+  const solAlt = Math.sin(ang) * 80, solX = Math.cos(ang) * 100;
   sol.position.set(jogador.position.x + solX, Math.max(10, solAlt), jogador.position.z + 40);
   sol.target.position.copy(jogador.position);
-
-  // hemisferio
   hemi.intensity = 0.3 + dia * 1.1;
   hemi.color.setHSL(0.6, 0.3, 0.4 + dia * 0.4);
   hemi.groundColor.setHSL(0.1, 0.3, 0.15 + dia * 0.2);
-
-  // ambiente noturno
   ambNoite.intensity = noite * 0.35;
-
-  // fog
   const fogCor = new THREE.Color().setHSL(0.6, 0.15, 0.15 + dia * 0.55);
   cena.fog.color.copy(fogCor);
   cena.fog.near = 80 + dia * 40;
   cena.fog.far = 280 + dia * 140;
-
-  // céu (aproxima com exposição)
   render.toneMappingExposure = 0.55 + dia * 0.6;
-
-  // postes
   const postesOn = noite > 0.55;
   matLuz.emissiveIntensity = postesOn ? 1.4 : 0.05;
-  const perto = [...postesLuz].sort((a, b) => Math.hypot(a.x - jogador.position.x, a.z - jogador.position.z) - Math.hypot(b.x - jogador.position.x, b.z - jogador.position.z));
-  luzesRua.forEach((l, i) => { l.position.set(perto[i].x, 6, perto[i].z); l.intensity = postesOn ? 45 : 0; });
+  const perto_ = [...postesLuz].sort((a, b) => Math.hypot(a.x - jogador.position.x, a.z - jogador.position.z) - Math.hypot(b.x - jogador.position.x, b.z - jogador.position.z));
+  luzesRua.forEach((l, i) => { l.position.set(perto_[i].x, 6, perto_[i].z); l.intensity = postesOn ? 45 : 0; });
   ceu.material.color.setHSL(0.6, 0.2, 0.18 + dia * 0.82);
 }
 
@@ -2375,13 +2737,16 @@ function atualizarDiaNoite(dt) {
 const alvoCam = new THREE.Vector3();
 function atualizarCamera(dt) {
   if (emInterior) {
-    camera.position.set(jogador.position.x - Math.sin(camGiro) * 4, 3.5, jogador.position.z - Math.cos(camGiro) * 4);
+    const d = 4.2, cy = limitar(2.2 + camAlt * 5, 1.4, 6.5);
+    camera.position.set(limitar(jogador.position.x - Math.sin(camGiro) * d, -SALA.w / 2 + 0.7, SALA.w / 2 - 0.7), cy, limitar(jogador.position.z - Math.cos(camGiro) * d, -SALA.d / 2 + 0.7, SALA.d / 2 - 0.7));
     camera.lookAt(jogador.position.x, 1.5, jogador.position.z);
+    camera.fov += (68 - camera.fov) * Math.min(1, 6 * dt); camera.updateProjectionMatrix();
+    ceu.position.copy(camera.position);
     return;
   }
   alvoCam.copy(jogador.position).y += 2.2;
   const g = camGiro;
-  if (!carroAtual && dentroDe() && !(mirando && !ARMAS[J.arma].melee)) { // dentro do esconderijo: câmera mais alta
+  if (!carroAtual && dentroDe() && !(mirando && !ARMAS[J.arma].melee)) {
     const q = dentroDe();
     camera.position.set(limitar(jogador.position.x - Math.sin(g) * 3.6, q.pos[0] - 6.4, q.pos[0] + 6.4), jogador.position.y + 7.4, limitar(jogador.position.z - Math.cos(g) * 3.6, q.pos[1] - 5.6, q.pos[1] + 5.9));
     camera.lookAt(jogador.position.x, 1.4, jogador.position.z); ceu.position.copy(camera.position); return;
@@ -2414,25 +2779,41 @@ function atualizarCamera(dt) {
 const HOSPITAL = HOSP.porta;
 const ctx = el('mapa').getContext('2d'), gtx = el('grande').getContext('2d');
 const vista = { x: 0, z: 0, e: 0.7 };
+function regiao(x, z) {
+  if (Math.abs(x) < BORDA && Math.abs(z) < BORDA) return 'Porto Brasa';
+  if (x < oeste(z) + 36) return 'Praia do Porto';
+  for (const v of VILAS) if (Math.hypot(x - v.x, z - v.z) < v.r + 15) return v.nome;
+  if (Math.hypot(x - MORRO.x, z - MORRO.z) < MORRO.r + 20) return MORRO.nome;
+  if (Math.hypot(x - LAGOA.x, z - LAGOA.z) < LAGOA.r + 20) return LAGOA.nome;
+  if (foraDe(x, z) > -30) return 'Serra';
+  return x > BORDA ? 'Zona rural' : 'Arredores';
+}
 function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
   const X = x => w / 2 + (x - cx) * e, Z = z => h / 2 + (z - cz) * e;
   const ret = (x, z, l, p, cor) => { ctx.fillStyle = cor; ctx.fillRect(X(x), Z(z), l * e, p * e); };
+  const circ = (x, z, r, cor) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(X(x), Z(z), r * e, 0, 7); ctx.fill(); };
   ctx.fillStyle = '#1b4965'; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = '#4f7d32'; ctx.beginPath();
   for (let x = -BORDA - 10; x <= FIM - 30; x += 30) ctx.lineTo(X(x), Z(-norte(x)));
-  for (let z = -BORDA - 30; z <= BORDA + 30; z += 30) ctx.lineTo(X(leste(z)), Z(z));
+  for (let z = -ALT - 30; z <= ALT + 30; z += 30) ctx.lineTo(X(leste(z)), Z(z));
   for (let x = FIM - 30; x >= -BORDA - 10; x -= 30) ctx.lineTo(X(x), Z(sul(x)));
-  for (let z = BORDA + 30; z >= -BORDA - 30; z -= 30) ctx.lineTo(X(oeste(z)), Z(z));
+  for (let z = ALT + 30; z >= -ALT - 30; z -= 30) ctx.lineTo(X(oeste(z)), Z(z));
   ctx.fill();
+  ctx.fillStyle = '#d8c48a'; ctx.beginPath();   // praia
+  for (let z = -BORDA - 30; z <= BORDA + 30; z += 30) ctx.lineTo(X(oeste(z)), Z(z));
+  for (let z = BORDA + 30; z >= -BORDA - 30; z -= 30) ctx.lineTo(X(oeste(z) + 32), Z(z));
+  ctx.fill();
+  circ(LAGOA.x, LAGOA.z, LAGOA.r, '#2a7fa8');
+  circ(MORRO.x, MORRO.z, MORRO.r + 8, '#7a5a3a');
+  for (const v of VILAS) circ(v.x, v.z, v.r, '#6f7279');
   ret(-BORDA, -BORDA, BORDA * 2, BORDA * 2, '#3a3a40');
-  ret(BORDA, -5, LARG_RURAL - 30, 10, '#a07c4f'); for (const r of [XR, XR2, XR3]) ret(r - 5, -BORDA, 10, BORDA * 2, '#a07c4f');
+  ret(BORDA, -5, LARG_RURAL - 30, 10, '#a07c4f');
+  for (const r of ESTRADAS) ret(r - 5, -ALT + 25, 10, ALT * 2 - 50, '#a07c4f');
+  for (const z0 of [440, -440]) ret(BORDA + 200, z0 - 5, LARG_RURAL - 260, 10, '#a07c4f');
+  ret(PIER_X1, PIER_Z - 2.5, 46, 5, '#a07c4f');
   for (const [fx, fz] of fazendas) ret(fx - 13, fz + 15, 36, 30, '#8a6a3a');
   for (const s of solidos) if (s.x2 - s.x1 > 3 && Math.abs(X(s.x1) - w / 2) < w) ret(s.x1, s.z1, s.x2 - s.x1, s.z2 - s.z1, '#a5a29c');
-  // lojas
-  for (const l of lojas) {
-    ctx.fillStyle = '#ffaa00';
-    ctx.fillRect(X(l.x) - 4, Z(l.z) - 4, 8, 8);
-  }
+  for (const l of lojas) if (l.def.mapa) { ctx.fillStyle = '#ffaa00'; ctx.fillRect(X(l.x) - 3, Z(l.z) - 3, 6, 6); }
   const ponto = (x, z, cor, t) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(X(x), Z(z), t, 0, 7); ctx.fill(); };
   for (const m of moedas) if (m.visible) ponto(m.position.x, m.position.z, '#ffd700', 2.5);
   for (const c of todosCarros) {
@@ -2444,13 +2825,15 @@ function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
   if (detalhe) {
     fazendas.forEach(([fx, fz], i) => ctx.fillText('Fazenda ' + (i + 1), X(fx + 8), Z(fz - 12)));
     ctx.fillText('CENTRO', X(0), Z(-30)); ctx.fillText('ZONA RURAL', X(BORDA + 480), Z(-BORDA + 25));
-    lojas.forEach(l => ctx.fillText(l.def.nome, X(l.x), Z(l.z) - 10));
+    for (const v of VILAS) ctx.fillText(v.nome, X(v.x), Z(v.z - v.r - 6));
+    ctx.fillText(MORRO.nome, X(MORRO.x), Z(MORRO.z - MORRO.r - 12)); ctx.fillText(LAGOA.nome, X(LAGOA.x), Z(LAGOA.z - LAGOA.r - 10));
+    ctx.fillText('PRAIA', X(oeste(0) + 14), Z(60)); ctx.fillText('PÍER', X(PIER_X1 + 20), Z(PIER_Z - 8)); ctx.fillText('PENITENCIÁRIA', X(JX), Z(JZ - 18));
+    lojas.forEach(l => { if (l.def.mapa) { ctx.font = 'bold 11px Arial'; ctx.fillText(l.def.nome, X(l.x), Z(l.z) - 8); ctx.font = 'bold 16px Arial'; } });
   }
   if (destino) {
     ctx.strokeStyle = '#d4f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(jogador.position.x), Z(jogador.position.z)); ctx.lineTo(X(destino.x), Z(destino.z)); ctx.stroke();
     ponto(destino.x, destino.z, '#d4f', 6);
   }
-  // inimigos, esconderijos e objetivo (ficam presos na borda do minimapa)
   for (const p of M.inimigos) if (p.hp > 0) ponto(p.position.x, p.position.z, '#f22', 3.5);
   const borda = (x, z) => detalhe ? [X(x), Z(z)] : [limitar(X(x), 10, w - 10), limitar(Z(z), 10, h - 10)];
   const proxima = !M.ativa && missaoAtual()?.dono;
@@ -2471,7 +2854,7 @@ const desenharMapa = () => pintarMapa(ctx, 200, 150, jogador.position.x, jogador
 const desenharGrande = () => pintarMapa(gtx, 900, 480, vista.x, vista.z, vista.e, true);
 let arrasto = null;
 const gm = el('grande');
-gm.addEventListener('wheel', e => { e.preventDefault(); vista.e = limitar(vista.e * (e.deltaY > 0 ? 0.85 : 1.18), 0.3, 5); desenharGrande(); });
+gm.addEventListener('wheel', e => { e.preventDefault(); vista.e = limitar(vista.e * (e.deltaY > 0 ? 0.85 : 1.18), 0.25, 5); desenharGrande(); });
 gm.addEventListener('mousedown', e => arrasto = { x: e.clientX, y: e.clientY, andou: 0 });
 gm.addEventListener('mousemove', e => {
   if (!arrasto) return;
@@ -2494,6 +2877,7 @@ function esconderLonge() {
   if (emInterior) return;
   const foco = cena_ ? camera : jogador;
   for (const m of fixos) m.visible = Math.hypot(m.position.x - foco.position.x, m.position.z - foco.position.z) < 260;
+  for (const g of grupos) g.visible = Math.hypot(g.position.x - foco.position.x, g.position.z - foco.position.z) < 300;
   for (const c of todosCarros) c.visible = dist(c, foco) < 220;
 }
 
@@ -2507,15 +2891,31 @@ function passoJogo(dt) {
   if (J.semDano > 6 && J.hp < 50 && !J.morto) J.hp = Math.min(50, J.hp + 4 * dt);
   for (const c of todosCarros) c.tBatida -= dt;
 
-  if (J.morto) {
-    J.morto -= dt; jogador.rotation.x = -Math.PI / 2; jogador.position.y = altura(jogador.position.x, jogador.position.z) + 0.25;
+  if (J.morto) { // animação de morte: cai de costas, câmera sobe, tela escurece
+    J.morto -= dt; const k = suave((4 - J.morto) / 0.7);
+    jogador.rotation.x = -Math.PI / 2 * k; jogador.position.y = altura(jogador.position.x, jogador.position.z) + 0.25 * k;
+    animar(jogador, 0, 0);
+    jogador.pernas.forEach(([a, b]) => { a.rotation.x = -0.5 * k; b.rotation.x = 0.8 * k; });
+    jogador.bracos.forEach(([a], i) => { a.rotation.z = (i ? 1 : -1) * 1.2 * k; });
+    camAlt = limitar(camAlt + dt * 0.25, -0.5, 1.2);
+    if (J.morto < 3.1) el('morte').style.display = 'flex';
     if (J.morto <= 0) {
-      J.morto = J.caido = J.colete = 0; J.hp = 100; jogador.rotation.x = 0; el('morte').style.display = 'none';
+      J.morto = J.caido = J.colete = 0; J.hp = 100; jogador.rotation.x = 0; el('morte').style.display = 'none'; camAlt = 0.25;
       jogador.position.set(HOSPITAL[0], 0, HOSPITAL[1]); fis.vx = fis.vy = fis.vz = 0;
       for (const p of pedestres) p.raiva = p.medo = 0;
       dinheiro = Math.max(0, dinheiro - 100);
       el('dinheiroVal').textContent = dinheiro;
     }
+  } else if (J.preso > 0) { // animação de prisão: mãos na cabeça, ajoelha, vai para a cela
+    J.preso -= dt; const e = 3.4 - J.preso;
+    fis.vx = fis.vz = 0; J.cd = 1; J.fila = 0; J.golpe = 0; atirando = mirando = false;
+    const mao = suave(e / 0.4), joe = suave((e - 0.5) / 0.6);
+    animar(jogador, 0, 0);
+    jogador.bracos.forEach(([a, b]) => { a.rotation.x = -2.9 * mao; a.rotation.z = 0; b.rotation.x = -0.3 * mao; });
+    jogador.pernas.forEach(([a, b]) => { a.rotation.x = 0; b.rotation.x = 1.5 * joe; });
+    jogador.corpo.position.y = -0.55 * joe; jogador.corpo.rotation.x = 0.1 * joe;
+    if (e > 1.2) { el('morte').textContent = 'PRESO'; el('morte').style.display = 'flex'; }
+    if (J.preso <= 0) soltarNaCela();
   } else if (J.caido > 0) {
     J.caido -= dt;
     const o = { position: jogador.position, vx: fis.vx, vy: fis.vy, vz: fis.vz };
@@ -2557,7 +2957,7 @@ function passoJogo(dt) {
     }
     atualizarPedestres(dt);
     atualizarObjetos(dt);
-  }
+  } else atualizarInterior(dt);
 
   for (const m of fumaca) {
     if (m.t <= 0) continue;
@@ -2568,7 +2968,7 @@ function passoJogo(dt) {
   for (const m of moedas) {
     if (!m.visible) continue;
     m.rotation.y += dt * 3;
-    if (dist(m, jogador) < 2.2) {
+    if (dist(m, jogador) < 2.2 && !emInterior) {
       m.visible = false;
       el('moedas').textContent = ++pegas;
       dinheiro += 10;
@@ -2581,7 +2981,7 @@ function passoJogo(dt) {
     const d = dist(i.g, jogador);
     i.g.visible = d < 45 && !emInterior;
     if (d < 20) i.visto = true;
-    if (d < 1.6 && !carroAtual && !J.morto) {
+    if (d < 1.6 && !carroAtual && !J.morto && !emInterior) {
       if (i.arma === 'vida') { if (J.hp >= 100) continue; J.hp = 100; }
       else if (i.arma === 'colete') { if (J.colete >= 100) continue; J.colete = 100; }
       else { const a = ARMAS[i.arma], nova = !a.tem; a.tem = true; if (a.pente) a.res += a.pente * 4; if (nova) equipar(i.arma); }
@@ -2609,8 +3009,7 @@ render.setAnimationLoop(() => {
     for (const p of [jogador, ...pedestres]) if (p.pernas && p.visible) suavizar(p, dt);
     if (quadro++ % 20 === 0) esconderLonge();
   }
-  // luz amarela marcando o objetivo
-  if (estado === 'jogando' && M.alvo && !dentroDe()) feixe.position.set(M.alvo[0], altura(...M.alvo) + 25, M.alvo[1]); else feixe.position.y = -100;
+  if (estado === 'jogando' && M.alvo && !dentroDe() && !emInterior) feixe.position.set(M.alvo[0], altura(...M.alvo) + 25, M.alvo[1]); else feixe.position.y = -100;
   if (estado === 'jogando') {
     const c = carroAtual, a = ARMAS[J.arma];
     el('vel').textContent = c ? c.T.nome + ' · ' + Math.round(Math.hypot(c.vx, c.vz) * 3.6) + ' km/h' : '';
@@ -2621,12 +3020,12 @@ render.setAnimationLoop(() => {
     el('mira').style.display = (mirando || J.apontando > 0) && !c && !a.melee && !emInterior ? 'block' : 'none';
     el('acerto').style.opacity = marca > 0 ? 1 : 0;
     const h = Math.floor(hora), m = Math.floor((hora % 1) * 60);
-    el('zona').textContent = (jogador.position.x > BORDA ? 'Zona rural' : 'Porto Brasa') + ` · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    // o aviso é recalculado a cada quadro, então nunca fica preso
+    el('zona').textContent = (emInterior && lojaAtual ? lojaAtual.def.nome : regiao(jogador.position.x, jogador.position.z)) + ` · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     const loja = !c && !emInterior && lojas.find(l => Math.hypot(l.entrada.x - jogador.position.x, l.entrada.z - jogador.position.z) < 4);
-    const falar = !c && LOCAIS.find(q => dist(q.npc, jogador) < 5), v = !c && carroPerto();
-    el('aviso').textContent = emInterior ? '' : falar ? 'E: falar com ' + falar.quem : loja ? 'E: entrar em ' + loja.def.nome
-      : c ? (c.vida <= 0 ? 'Motor quebrado! Aperte R' : '') : v ? 'E: ' + v.T.nome : '';
+    const falar = !c && !emInterior && LOCAIS.find(q => dist(q.npc, jogador) < 5), v = !c && !emInterior && carroPerto();
+    const falaN = !c && !emInterior && !loja && !falar && pedestres.find(p => p.fala && p.caido <= 0 && !p.sumido && dist(p, jogador) < 3.2);
+    el('aviso').textContent = emInterior ? (painelAberto ? '' : intDica) : falar ? 'E: falar com ' + falar.quem : loja ? 'E: entrar em ' + loja.def.nome
+      : falaN ? 'E: conversar com ' + (falaN.nome || 'morador') : c ? (c.vida <= 0 ? 'Motor quebrado! Aperte R' : '') : v ? 'E: ' + v.T.nome : '';
     atualizarCamera(real);
     if (!pausado && !emInterior) desenharMapa();
   }
