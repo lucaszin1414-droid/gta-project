@@ -120,7 +120,7 @@
   }
   #lojaPainel {
     background:#1a1a22; border:2px solid #555; border-radius:12px; padding:24px 32px;
-    min-width:340px; max-width:420px;
+    min-width:340px; max-width:420px; max-height:85vh; overflow:auto;
   }
   #lojaPainel h2 { margin:0 0 16px; color:#ffcc00; text-align:center; }
   .loja-item {
@@ -144,7 +144,7 @@
   <button class="menu-btn" id="btnNovo">NOVO JOGO</button>
   <button class="menu-btn secundario" id="btnContinuar">CONTINUAR</button>
   <button class="menu-btn secundario" id="btnControles">CONTROLES</button>
-  <div class="creditos">v6.0 · Missões com história · Esconderijos · Polícia · Lojas</div>
+  <div class="creditos">v7.0 · 10 missões · Mapa gigante · Hospital · Delegacia</div>
 </div>
 
 <!-- CRIAR PERSONAGEM -->
@@ -152,9 +152,9 @@
   <h2>Quem é você?</h2>
   <input id="nomeInput" type="text" maxlength="16" placeholder="Seu nome..." value="Juca">
   <div class="historias">
-    <div class="hist-card sel" data-hist="0"><h3>Piloto de Fuga</h3><p>Ninguém dirige como você. Começa com R$ 800 a mais.</p></div>
-    <div class="hist-card" data-hist="1"><h3>Segurança de Banco</h3><p>Aprendeu a apanhar. Começa com colete à prova de balas.</p></div>
-    <div class="hist-card" data-hist="2"><h3>Ex-Soldado</h3><p>Nunca erra. Começa com uma pistola e munição.</p></div>
+    <div class="hist-card sel" data-hist="0"><h3>Piloto de Fuga</h3><p>Guardou uma grana. Começa com R$ 500 a mais.</p></div>
+    <div class="hist-card" data-hist="1"><h3>Segurança de Banco</h3><p>Aprendeu a apanhar. Começa com meio colete.</p></div>
+    <div class="hist-card" data-hist="2"><h3>Briguento</h3><p>Cresceu na porrada. Começa com um taco.</p></div>
   </div>
   <button class="menu-btn" id="btnComecar">COMEÇAR</button>
 </div>
@@ -192,7 +192,7 @@
 </div>
 
 <div id="pausa"><h2>PAUSADO</h2><canvas id="grande" width="900" height="480"></canvas>
-  <div>Roda do mouse: zoom · Arraste: mover · Clique: marcar destino<br><b style="color:#ffcc00">N S I Z</b> esconderijos · 🟡 objetivo · 🔴 inimigos · 🟠 lojas · 🟢 armas · ✚ hospital · 🟣 destino</div>
+  <div>Roda do mouse: zoom · Arraste: mover · Clique: marcar destino<br><b style="color:#ffcc00">N S I Z</b> contatos · <b>H</b> hospital · <b>D</b> delegacia · 🟡 objetivo · 🔴 inimigos · 🟠 lojas · 🟢 armas · 🟣 destino</div>
   <button id="voltar">Continuar</button></div>
 <div id="inicio"><h1>CONTROLES</h1>
   <p><b>A pé:</b> WASD andar · Shift correr · Espaço pular · E falar / veículo / loja<br>
@@ -211,19 +211,26 @@
 import * as THREE from 'three';
 
 // ===== CONFIG =====
-const QUADRAS = 11;
+const QUADRAS = 15;
 const TAMANHO = 42;
 const RUA = 13;
-const LARG_RURAL = 950;
+const LARG_RURAL = 1450;
 const GRAVIDADE = 24;
-const NUM_PEDESTRES = 70;
-const NUM_TRANSITO = 18;
-const NUM_MOEDAS = 50;
+const NUM_PEDESTRES = 110;
+const NUM_TRANSITO = 28;
+const NUM_MOEDAS = 80;
 
 const C = QUADRAS * TAMANHO / 2;
 const BORDA = C + RUA / 2;
 const FIM = BORDA + LARG_RURAL;
-const XR = BORDA + 260, XR2 = BORDA + 640;
+const XR = BORDA + 260, XR2 = BORDA + 640, XR3 = BORDA + 1100;
+// ===== LIMITES IRREGULARES =====
+const onda = t => (Math.sin(t * 0.031) + Math.sin(t * 0.083 + 1.7) * 0.6) / 1.6;
+const oeste = z => -BORDA - 26 - 16 * onda(z);          // praia e mar
+const leste = z => FIM - 28 + 20 * onda(z + 77);
+const norte = x => BORDA + 28 + 20 * onda(x + 100);     // serra
+const sul = x => BORDA + 28 + 20 * onda(x + 523);
+const foraDe = (x, z) => Math.max(z - sul(x), -z - norte(x), x - leste(z));
 
 const sortear = (a, b) => a + Math.random() * (b - a);
 const escolher = l => l[Math.floor(Math.random() * l.length)];
@@ -251,9 +258,18 @@ const VELOCIDADE_TEMPO = 0.012; // quanto a hora avança por segundo real
 
 // ===== RELEVO =====
 function altura(x, z) {
-  if (x <= BORDA) return 0;
-  const h = Math.max(0, Math.sin(x * 0.035) * Math.cos(z * 0.04) * 7 + Math.sin(x * 0.011 + z * 0.017) * 6 + 2);
-  return h * suave((x - BORDA) / 50) * suave((Math.abs(z) - 8) / 30) * suave((Math.abs(x - XR) - 8) / 30) * suave((Math.abs(x - XR2) - 8) / 30) * suave((Math.hypot(x - BORDA - 215, z + 40) - 14) / 20);
+  const o = oeste(z);
+  if (x < o) return -Math.min(4, (o - x) * 0.3);
+  let h = 0;
+  if (x > BORDA) {
+    h = Math.max(0, Math.sin(x * 0.035) * Math.cos(z * 0.04) * 7 + Math.sin(x * 0.011 + z * 0.017) * 6 + 2);
+    h *= suave((x - BORDA) / 50) * suave((Math.abs(z) - 8) / 30);
+    for (const r of [XR, XR2, XR3]) h *= suave((Math.abs(x - r) - 8) / 30);
+    h *= suave((Math.hypot(x - BORDA - 215, z + 40) - 14) / 20);
+  }
+  const f = foraDe(x, z);
+  if (f > -2) h += suave((f + 2) / 55) * 40 * (0.75 + 0.25 * onda(x * 2 + z));
+  return h;
 }
 
 // ===== CENA =====
@@ -383,7 +399,7 @@ function solido(x, z, l, p, h = 3) {
     }
 }
 function colide(x, z, r) {
-  if (x < -BORDA + r || x > FIM - r || Math.abs(z) > BORDA - r) return true;
+  if (x < oeste(z) + r || x > leste(z) - r || z > sul(x) - r || z < -norte(x) + r) return true;
   for (let i = Math.floor((x - r) / 20); i <= Math.floor((x + r) / 20); i++)
     for (let j = Math.floor((z - r) / 20); j <= Math.floor((z + r) / 20); j++)
       for (const s of grade.get(i + ',' + j) || [])
@@ -442,13 +458,16 @@ matPraca.map.repeat.set(6, 6);
 const postesLuz = [];
 const luzesRua = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffdd88, 0, 30, 1.6); cena.add(l); return l; });
 // quadras reservadas para esconderijos e lojas
-const RESERVADOS = new Set(['4,4', '7,5', '1,8', '2,3', '5,1', '8,6', '4,8']);
+const RESERVADOS = new Set(['4,4', '7,5', '1,8', '2,3', '5,1', '8,6', '4,8', '6,4', '9,7']);
 for (let i = 0; i < QUADRAS; i++) for (let j = 0; j < QUADRAS; j++) {
   const cx = -C + i * TAMANHO + TAMANHO / 2, cz = -C + j * TAMANHO + TAMANHO / 2;
   const lado = TAMANHO - RUA;
   const praca = (i + j * 3) % 7 === 0;
   caixa(lado, 0.2, lado, matCalc, cx, 0, cz, cena, false);
-  if (RESERVADOS.has(i + ',' + j)) {} else if (praca) {
+  if (RESERVADOS.has(i + ',' + j)) {
+    for (const dx of [-6, 6]) predio(cx + dx, cz - 7, 10, 10, sortear(9, 20));
+    for (const dx of [-10.8, 10.8]) predio(cx + dx, cz + 6.8, 6.8, 12.6, sortear(8, 15));
+  } else if (praca) {
     plano(lado - 4, lado - 4, matPraca, cx, 0.12, cz);
     for (let k = 0; k < 7; k++) arvore(cx + sortear(-11, 11), cz + sortear(-11, 11));
   } else {
@@ -464,22 +483,45 @@ for (let i = 0; i < QUADRAS; i++) for (let j = 0; j < QUADRAS; j++) {
 }
 
 // ===== ZONA RURAL =====
-const segX = 260, segZ = 130;
-const geoChao = new THREE.PlaneGeometry(LARG_RURAL, BORDA * 2, segX, segZ);
+// um terreno único cobre o mundo todo: praia, campos e serra
+const TX1 = -BORDA - 120, TX2 = FIM + 90, TZ = BORDA + 130;
+const geoChao = new THREE.PlaneGeometry(TX2 - TX1, TZ * 2, 390, 150);
 geoChao.rotateX(-Math.PI / 2);
-geoChao.translate(BORDA + LARG_RURAL / 2, 0, 0);
-const pos = geoChao.attributes.position;
-for (let i = 0; i < pos.count; i++) pos.setY(i, altura(pos.getX(i), pos.getZ(i)));
+geoChao.translate((TX1 + TX2) / 2, 0, 0);
+const pos = geoChao.attributes.position, tons = [];
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i), z = pos.getZ(i);
+  pos.setY(i, altura(x, z) - (Math.abs(x) < BORDA + 4 && Math.abs(z) < BORDA + 4 ? 0.2 : 0));
+  if (x < oeste(z) + 13) tons.push(2.4, 1.7, 1.1);
+  else if (foraDe(x, z) > 14) tons.push(0.75, 0.7, 0.65);
+  else { const v = 0.9 + onda(x * 0.7 - z) * 0.12; tons.push(v, v, v); }
+}
+geoChao.setAttribute('color', new THREE.Float32BufferAttribute(tons, 3));
 geoChao.computeVertexNormals();
-texGrama.repeat.set(60, 45);
-malha(geoChao, matTex(texGrama, { roughness: 1 }), 0, 0, 0, cena, false);
+texGrama.repeat.set(220, 90);
+malha(geoChao, matTex(texGrama, { roughness: 1, vertexColors: true }), 0, 0, 0, cena, false);
+plano(700, TZ * 2 + 600, mat(0x1f6f93, { roughness: 0.15, metalness: 0.4 }), -BORDA - 350, -1.2, 0);
 plano(LARG_RURAL, 10, matTex(texTerra), BORDA + LARG_RURAL / 2, 0.06, 0);
 const estradaNS = plano(BORDA * 2, 10, matTex(texTerra), XR, 0.07, 0);
 estradaNS.rotation.z = Math.PI / 2;
-plano(BORDA * 2, 10, estradaNS.material, XR2, 0.08, 0).rotation.z = Math.PI / 2;
-for (let i = 0; i < 26; i++) {
-  const a = i / 26 * Math.PI * 2, h = sortear(60, 140);
-  malha(new THREE.ConeGeometry(h * 1.3, h, 7), mat(0x6d7f8c, { flatShading: true }), (FIM - BORDA) / 2 + Math.cos(a) * 780, h / 2 - 5, Math.sin(a) * 560, cena, false);
+for (const r of [XR2, XR3]) plano(BORDA * 2, 10, estradaNS.material, r, 0.08, 0).rotation.z = Math.PI / 2;
+for (let i = 0; i < 44; i++) { // montanhas ao fundo, só do lado de terra
+  const a = i / 44 * Math.PI * 2, h = sortear(60, 150);
+  if (Math.cos(a) < -0.55) continue;
+  malha(new THREE.ConeGeometry(h * 1.2, h, 7), mat(i % 2 ? 0x5f7a6a : 0x6d7f8c, { flatShading: true }), (FIM - BORDA) / 2 + Math.cos(a) * ((FIM + BORDA) / 2 + 220), h / 2 - 5, Math.sin(a) * (BORDA + 300), cena, false);
+}
+{ // mata fechada escondendo os limites (instâncias, para ficar leve)
+  const lista = [];
+  for (let n = 0; n < 40000 && lista.length < 3200; n++) {
+    const x = sortear(-BORDA - 20, FIM + 60), z = sortear(-BORDA - 100, BORDA + 100), f = foraDe(x, z);
+    if (f > -1 && f < 55 && x > oeste(z) + 10) lista.push([x, altura(x, z), z, sortear(0.8, 1.8)]);
+  }
+  const boneco = new THREE.Object3D();
+  for (const [geo, cor, dy] of [[new THREE.CylinderGeometry(0.25, 0.4, 2.8, 5), 0x5a3d22, 1.4], [new THREE.ConeGeometry(2, 5, 7), 0x2c5e2c, 4.4]]) {
+    const m = new THREE.InstancedMesh(geo, mat(cor, { flatShading: true }), lista.length);
+    lista.forEach(([x, y, z, e], i) => { boneco.position.set(x, y + dy * e, z); boneco.scale.set(e, e, e); boneco.updateMatrix(); m.setMatrixAt(i, boneco.matrix); });
+    cena.add(m);
+  }
 }
 
 function casa(x, z, l, p, corParede, corTelhado) {
@@ -492,7 +534,7 @@ function casa(x, z, l, p, corParede, corTelhado) {
   for (const dx of [-l / 3.2, l / 3.2]) caixa(1.4, 1.3, 0.15, mat(0x9fd0f0, { roughness: 0.2 }), x + dx, y + 2.4, z + p / 2 + 0.05);
   solido(x, z, l, p);
 }
-const fazendas = [[BORDA + 80, -60], [BORDA + 170, 70], [BORDA + 340, -90], [BORDA + 420, 100], [BORDA + 90, 130], [BORDA + 540, -140], [BORDA + 720, 80], [BORDA + 830, -70], [BORDA + 380, 160]];
+const fazendas = [[BORDA + 80, -60], [BORDA + 170, 70], [BORDA + 340, -90], [BORDA + 420, 100], [BORDA + 90, 130], [BORDA + 540, -140], [BORDA + 720, 80], [BORDA + 830, -70], [BORDA + 380, 160], [BORDA + 600, 220], [BORDA + 960, 200], [BORDA + 1000, -150], [BORDA + 1180, 130], [BORDA + 1330, -90], [BORDA + 760, -230]];
 const matCerca = matTex(texMadeira), matFeno = mat(0xd9b64a);
 for (const [fx, fz] of fazendas) {
   casa(fx, fz, 12, 9, 0xfff3dd, 0xa8432f);
@@ -512,10 +554,10 @@ for (const [fx, fz] of fazendas) {
     solido(x, z, 3, 0.4);
   }
 }
-for (let n = 0; n < 750; n++) {
+for (let n = 0; n < 1500; n++) {
   const x = sortear(BORDA + 15, FIM - 5), z = sortear(-BORDA + 5, BORDA - 5);
   if (Math.hypot(x - BORDA - 215, z + 40) < 22) continue;
-  if (Math.abs(z) < 12 || Math.abs(x - XR) < 12 || Math.abs(x - XR2) < 12) continue;
+  if (Math.abs(z) < 12 || Math.abs(x - XR) < 12 || Math.abs(x - XR2) < 12 || Math.abs(x - XR3) < 12 || foraDe(x, z) > -4) continue;
   if (fazendas.some(([a, b]) => x > a - 15 && x < a + 40 && z > b - 15 && z < b + 52)) continue;
   arvore(x, z);
 }
@@ -524,6 +566,11 @@ for (let n = 0; n < 750; n++) {
 const lojas = [];
 const LOJAS_DEF = [
   { nome:'Ammunation', tipo:'armas', cor:0x8b0000, itens:[
+    { nome:'Taco', preco:120, acao:()=>darArma(1, 0) },
+    { nome:'Pistola 9mm', preco:900, acao:()=>darArma(2, 36) },
+    { nome:'Submetralhadora', preco:2400, acao:()=>darArma(3, 90) },
+    { nome:'Espingarda', preco:3000, acao:()=>darArma(4, 24) },
+    { nome:'Fuzil de assalto', preco:5500, acao:()=>darArma(5, 120) },
     { nome:'Munição Pistola (+24)', preco:80, acao:()=>{ ARMAS[2].res += 24; } },
     { nome:'Munição SMG (+60)', preco:150, acao:()=>{ ARMAS[3].res += 60; } },
     { nome:'Munição Espingarda (+12)', preco:120, acao:()=>{ ARMAS[4].res += 12; } },
@@ -558,7 +605,7 @@ function criarLoja(x, z, def) {
 }
 // posicionar lojas na cidade
 const centro = (i, j) => [-C + i * TAMANHO + TAMANHO / 2, -C + j * TAMANHO + TAMANHO / 2];
-[[2, 3, 0], [5, 1, 1], [8, 6, 2], [4, 8, 1]].forEach(([i, j, d]) => criarLoja(...centro(i, j), LOJAS_DEF[d]));
+[[2, 3, 0], [5, 1, 1], [8, 6, 2], [4, 8, 1]].forEach(([i, j, d]) => { const [x, z] = centro(i, j); criarLoja(x, z + 7, LOJAS_DEF[d]); });
 
 // Interior genérico (uma sala simples)
 let emInterior = false;
@@ -645,27 +692,45 @@ el('lojaItens').onclick = e => {
   }
 };
 
-// ===== ESCONDERIJOS =====
+// ===== LOCAIS COM ENTRADA =====
+const local = (letra, nome, i, j, cor, quem, roupa, cabelo, tipo) => { const [x, z] = centro(i, j); return { letra, nome, pos: [x, z + 7], cor, quem, roupa, cabelo, tipo }; };
 const QGS = [
-  { letra: 'N', nome: 'Oficina da Nena', pos: centro(4, 4), cor: 0xb5651d, quem: 'Nena', roupa: '#e65100', cabelo: 0x222222, tipo: 'mulher' },
-  { letra: 'S', nome: 'Bar do Sombra', pos: centro(7, 5), cor: 0x4a235a, quem: 'Sombra', roupa: '#4a148c', cabelo: 0x111111, tipo: 'homem' },
-  { letra: 'I', nome: 'Galpão da Iara', pos: centro(1, 8), cor: 0x2e5e5a, quem: 'Iara', roupa: '#00695c', cabelo: 0x8a2f12, tipo: 'mulher' },
-  { letra: 'Z', nome: 'Rancho do Seu Zé', pos: [BORDA + 215, -40], cor: 0x7a5230, quem: 'Seu Zé', roupa: '#5d4037', cabelo: 0xdddddd, tipo: 'idoso' }
+  local('N', 'Oficina da Nena', 4, 4, 0xb5651d, 'Nena', '#e65100', 0x222222, 'mulher'),
+  local('S', 'Bar do Sombra', 7, 5, 0x6a2c7a, 'Sombra', '#4a148c', 0x111111, 'homem'),
+  local('I', 'Galpão da Iara', 1, 8, 0x2e7e76, 'Iara', '#00695c', 0x8a2f12, 'mulher'),
+  { letra: 'Z', nome: 'Rancho do Seu Zé', pos: [BORDA + 215, -40], cor: 0x9a6a40, quem: 'Seu Zé', roupa: '#5d4037', cabelo: 0xdddddd, tipo: 'idoso', rural: true }
 ];
-for (const q of QGS) {
-  const [x, z] = q.pos, m = mat(q.cor, { map: texTijolo });
+const HOSP = local('H', 'Hospital Santa Luzia', 6, 4, 0xe53935, 'Dra. Helena', '#fafafa', 0x4a2c17, 'mulher');
+const DELEG = local('D', 'Delegacia Central', 9, 7, 0x1e55b3, 'Delegada Moura', '#1a237e', 0x111111, 'mulher');
+const LOCAIS = [...QGS, HOSP, DELEG];
+for (const q of LOCAIS) {
+  const [x, z] = q.pos, m = mat(q === HOSP ? 0xf2f2f2 : q === DELEG ? 0x9aa7b8 : 0xc9bba8, { map: q.rural ? texMadeira : texTijolo });
   const parede = (dx, dz, l, p) => { caixa(l, 4.4, p, m, x + dx, 2.2, z + dz); solido(x + dx, z + dz, l, p, 4.4); };
   parede(0, -6, 14, 0.6); parede(-7, 0, 0.6, 12); parede(7, 0, 0.6, 12);
-  parede(-4.6, 6, 4.8, 0.6); parede(4.6, 6, 4.8, 0.6);              // porta no meio
-  caixa(13.4, 0.12, 11.4, matTex(texMadeira), x, 0.12, z, cena, false);
-  caixa(5, 1.1, 1.2, matTex(texMadeira), x, 0.65, z - 2.6); solido(x, z - 2.6, 5, 1.2, 1.2);
-  for (const dx of [-5.4, 5.4]) { caixa(1.6, 1.6, 1.6, matTex(texMadeira), x + dx, 0.9, z - 4.4); solido(x + dx, z - 4.4, 1.6, 1.6, 1.8); }
-  caixa(9, 1.3, 0.3, mat(0x111111, { emissive: q.cor, emissiveIntensity: 0.9 }), x, 5.2, z + 6.1);
-  q.teto = caixa(14.6, 0.4, 12.6, matTelhado, x, 4.6, z);
-  q.teto.userData.teto = true;
+  parede(-4.4, 6, 5.2, 0.6); parede(4.4, 6, 5.2, 0.6);
+  caixa(0.25, 3.4, 0.8, matPoste, x - 1.9, 1.7, z + 6); caixa(0.25, 3.4, 0.8, matPoste, x + 1.9, 1.7, z + 6);
+  caixa(13.4, 0.12, 11.4, q === HOSP ? mat(0xdfe8ea) : matTex(texMadeira), x, 0.12, z, cena, false);
+  caixa(5, 1.1, 1.2, q === HOSP ? mat(0xffffff) : matTex(texMadeira), x, 0.65, z - 2.6); solido(x, z - 2.6, 5, 1.2, 1.2);
+  for (const dx of [-5.4, 5.4]) {
+    if (q === HOSP) { caixa(1.8, 0.6, 3, 0xffffff, x + dx, 0.6, z - 3.8); caixa(1.8, 0.15, 0.8, 0x90caf9, x + dx, 1, z - 4.8); }
+    else if (q === DELEG) for (let k = -2; k <= 2; k++) caixa(0.1, 3, 0.1, matPoste, x + dx + k * 0.55, 1.5, z - 2.6);
+    else caixa(1.6, 1.6, 1.6, matTex(texMadeira), x + dx, 0.9, z - 4.4);
+    solido(x + dx, z - 4, 2.2, 2.4, 1.5);
+  }
+  // parte de cima: parece um prédio comum e some quando você entra
+  const topo = q.teto = new THREE.Group(); cena.add(topo); topo.userData.teto = true;
+  caixa(14.4, 0.7, 12.8, mat(q.cor, { emissive: q.cor, emissiveIntensity: 0.25 }), x, 4.75, z, topo);
+  if (q.rural) { const t = malha(new THREE.ConeGeometry(0.76, 1, 4), mat(0x8d3b2a, { flatShading: true }), x, 7, z, topo); t.geometry.rotateY(Math.PI / 4); t.scale.set(15.5, 3.8, 13.5); }
+  else {
+    const a = q === DELEG || q === HOSP ? 9 : sortear(7, 13), geo = new THREE.BoxGeometry(14, a, 12), uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * Math.round(a / 3.5));
+    const f = escolher(matFachadas);
+    malha(geo, [f, f, matTelhado, matTelhado, f, f], x, 5.1 + a / 2, z, topo);
+    if (q === HOSP) { caixa(3, 1, 0.3, 0xe53935, x, 7, z + 6.2, topo); caixa(1, 3, 0.3, 0xe53935, x, 7, z + 6.2, topo); }
+  }
   q.porta = [x, z + 10];
 }
-const dentroDe = () => QGS.find(q => Math.abs(jogador.position.x - q.pos[0]) < 7 && Math.abs(jogador.position.z - q.pos[1]) < 6.3);
+const dentroDe = () => LOCAIS.find(q => Math.abs(jogador.position.x - q.pos[0]) < 7 && Math.abs(jogador.position.z - q.pos[1]) < 6.3);
 
 // ===== PERSONAGEM =====
 const texJeans = textura(128, (g, t) => ruido(g, t, '#34548a', ['#2b4775', '#4667a0', '#5a79ad'], 2500, 2), 2, 2);
@@ -996,7 +1061,7 @@ function atualizarProcuradoHUD() {
 function atualizarPolicia(dt) {
   // baixa procurado com o tempo
   if (procurado > 0) {
-    tempoProcurado += dt;
+    tempoProcurado += viaturas.some(v => v.vida > 0 && dist(v, jogador) < 60) ? dt : dt * 3;
     if (tempoProcurado > 25 + procurado * 8) {
       procurado--;
       tempoProcurado = 0;
@@ -1064,7 +1129,7 @@ function objeto(m) { Object.assign(m, { vx: 0, vy: 0, vz: 0, base: m.position.y 
 for (let i = 0; i < 30; i++) objeto(malha(geoCone, matCone, -C + Math.floor(sortear(1, QUADRAS)) * TAMANHO + sortear(-3, 3), 0.45, sortear(-C, C)));
 const geoCaixote = new THREE.BoxGeometry(1, 1, 1);
 for (let i = 0; i < 40; i++) {
-  const x = BORDA + sortear(20, 800), z = sortear(-4, 4);
+  const x = BORDA + sortear(20, 1350), z = sortear(-4, 4);
   objeto(malha(geoCaixote, matCerca, x, altura(x, z) + 0.5, z));
 }
 const geoFeno = new THREE.CylinderGeometry(0.9, 0.9, 1.3, 14); geoFeno.rotateZ(Math.PI / 2);
@@ -1153,12 +1218,42 @@ const ARMAS = [
   { nome: 'Espingarda', icone: '🧨', dano: 16, cd: 0.8, pente: 6, esp: 0.06, tiros: 8, tam: 0.85 },
   { nome: 'Fuzil', icone: '🎯', dano: 38, cd: 0.13, pente: 30, esp: 0.01, tiros: 1, auto: true, tam: 1 }
 ];
+// modelos: o cano aponta para -y e o "alto" da arma é +z
+const matAco = mat(0x23262b, { metalness: 0.85, roughness: 0.35 }), matPoli = mat(0x111214, { roughness: 0.6 });
+const matCoronha = matTex(texMadeira, { roughness: 0.5 }), matCromo = mat(0xaab0b8, { metalness: 0.9, roughness: 0.25 });
+function modeloArma(i) {
+  const g = new THREE.Group();
+  const bloco = (m, l, comp, alt, y, z, giro = 0) => { const b = caixa(l, comp, alt, m, 0, y, z, g); b.rotation.x = giro; return b; };
+  const cano = (m, r, comp, y, z, x = 0) => malha(new THREE.CylinderGeometry(r, r, comp, 10), m, x, y, z, g);
+  if (i === 1) {
+    malha(new THREE.CylinderGeometry(0.085, 0.035, 0.95, 12), matCoronha, 0, -0.45, 0, g);
+    cano(matPoli, 0.042, 0.28, -0.05, 0); cano(matPoli, 0.055, 0.03, 0.1, 0);
+  } else if (i === 2) {
+    bloco(matAco, 0.075, 0.36, 0.09, -0.19, 0.06); bloco(matPoli, 0.07, 0.3, 0.04, -0.16, 0);
+    bloco(matPoli, 0.072, 0.11, 0.2, -0.02, -0.09, 0.25); bloco(matPoli, 0.02, 0.1, 0.015, -0.13, -0.08);
+    bloco(matPoli, 0.02, 0.015, 0.08, -0.18, -0.045); cano(matCromo, 0.018, 0.05, -0.38, 0.065);
+    bloco(matPoli, 0.02, 0.025, 0.025, -0.35, 0.115); bloco(matPoli, 0.05, 0.025, 0.025, -0.03, 0.115);
+  } else if (i === 3) {
+    bloco(matAco, 0.1, 0.46, 0.13, -0.2, 0.05); cano(matAco, 0.035, 0.24, -0.54, 0.06); cano(matPoli, 0.05, 0.16, -0.66, 0.06);
+    bloco(matPoli, 0.07, 0.1, 0.2, -0.02, -0.1, 0.3); bloco(matAco, 0.06, 0.08, 0.3, -0.24, -0.15);
+    bloco(matPoli, 0.03, 0.3, 0.025, 0.15, 0.09); bloco(matPoli, 0.03, 0.025, 0.16, 0.3, 0.02); bloco(matCromo, 0.025, 0.2, 0.025, -0.2, 0.125);
+  } else if (i === 4) {
+    bloco(matAco, 0.09, 0.3, 0.12, -0.12, 0.03); cano(matAco, 0.032, 0.68, -0.6, 0.06); cano(matAco, 0.028, 0.56, -0.54, -0.005);
+    cano(matCoronha, 0.055, 0.22, -0.55, -0.005); bloco(matCoronha, 0.075, 0.16, 0.09, 0.08, -0.02, -0.25);
+    bloco(matCoronha, 0.08, 0.26, 0.15, 0.27, -0.07, -0.2); bloco(matPoli, 0.085, 0.03, 0.17, 0.41, -0.1, -0.2); bloco(matCromo, 0.015, 0.02, 0.025, -0.93, 0.095);
+  } else if (i === 5) {
+    bloco(matAco, 0.09, 0.4, 0.12, -0.16, 0.04); bloco(matCoronha, 0.1, 0.26, 0.1, -0.49, 0.035); cano(matAco, 0.022, 0.42, -0.8, 0.05);
+    cano(matAco, 0.018, 0.3, -0.62, 0.1); cano(matPoli, 0.035, 0.07, -1.02, 0.05);
+    for (let k = 0; k < 4; k++) bloco(matPoli, 0.065, 0.1, 0.08, -0.26 - k * k * 0.014, -0.05 - k * 0.065, -k * 0.17);
+    bloco(matCoronha, 0.065, 0.09, 0.18, -0.01, -0.1, 0.35); bloco(matCoronha, 0.075, 0.34, 0.11, 0.2, -0.01, -0.1);
+    bloco(matPoli, 0.08, 0.03, 0.15, 0.38, -0.03); bloco(matAco, 0.02, 0.025, 0.08, -0.86, 0.1); bloco(matAco, 0.05, 0.05, 0.04, -0.2, 0.12);
+  }
+  return g;
+}
 ARMAS.forEach((a, i) => {
   a.mun = a.pente || 0; a.res = 0;
   if (!i) return;
-  const g = a.modelo = new THREE.Group();
-  if (a.melee) caixa(0.11, 0.95, 0.11, matCerca, 0, -0.35, 0, g);
-  else { caixa(0.09, a.tam, 0.12, matPneu, 0, -a.tam / 2, 0, g); caixa(0.07, 0.12, 0.25, i === 4 ? matCerca : matPoste, 0, -0.05, -0.13, g); }
+  const g = a.modelo = modeloArma(i);
   g.position.y = -0.4; g.visible = false;
   if (a.melee) g.rotation.x = -1.2;
   jogador.bracos[0][1].add(g);
@@ -1178,8 +1273,12 @@ function item(x, z, arma, cor) {
   const m = mat(cor, { emissive: cor, emissiveIntensity: 0.5 });
   if (arma === 'vida') { caixa(0.7, 0.22, 0.22, m, 0, 0, 0, g); caixa(0.22, 0.7, 0.22, m, 0, 0, 0, g); }
   else if (arma === 'colete') caixa(0.6, 0.75, 0.25, m, 0, 0, 0, g);
-  else { caixa(0.9, 0.2, 0.15, m, 0, 0, 0, g); caixa(0.2, 0.4, 0.15, m, -0.25, -0.25, 0, g); }
+  else {
+    const a = modeloArma(arma); a.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ'); a.scale.set(1.5, 1.5, 1.5); g.add(a);
+    caixa(0.9, 0.04, 0.9, m, 0, -0.75, 0, g);
+  }
   itens.push({ g, arma, espera: 0, visto: false });
+  return itens[itens.length - 1];
 }
 item(...centroQuadra(7, 0), 1, 0xcc8844);
 item(...centroQuadra(3, 4), 2, 0xdddddd);
@@ -1190,12 +1289,13 @@ item(-C - 3, C - 2, 2, 0xdddddd);
 for (const [i, j] of [[1, 2], [8, 3], [5, 8]]) item(...centroQuadra(i, j), 'colete', 0x3388ff);
 for (const [i, j] of [[2, 7], [6, 3], [10, 6]]) item(...centroQuadra(i, j), 'vida', 0x33dd55);
 for (const [fx, fz] of fazendas) item(fx + 8, fz - 8, 'vida', 0x33dd55);
+item(DELEG.pos[0] + 4.6, DELEG.pos[1] + 3, 4, 0xff3333).crime = true;   // armário da delegacia
 
 const comecou = () => estado === 'jogando';
 const travar = () => { try { render.domElement.requestPointerLock()?.catch?.(() => {}); } catch (e) {} };
 function pausar(v) {
   if (estado !== 'jogando' || emInterior) return;
-  pausado = v; el('pausa').style.display = v ? 'flex' : 'none';
+  pausado = v; el('pausa').style.display = v ? 'flex' : 'none'; if (v) el('titulao').style.opacity = 0;
   for (const k in teclas) teclas[k] = false;
   atirando = mirando = false; abrirRoda(false);
   if (v) { vista.x = jogador.position.x; vista.z = jogador.position.z; document.exitPointerLock?.(); desenharGrande(); } else travar();
@@ -1237,14 +1337,14 @@ document.querySelectorAll('.hist-card').forEach(card => {
 el('btnComecar').onclick = () => {
   nomeJogador = el('nomeInput').value.trim().replace(/[<>&]/g, '') || 'Juca';
   el('criar').style.display = 'none';
-  M.n = 0; dinheiro = 500;
-  if (historiaEscolhida === 0) dinheiro += 800;
-  if (historiaEscolhida === 1) J.colete = 100;
-  if (historiaEscolhida === 2) { darArma(2, 48); }
+  M.n = 0;
+  dinheiro = 300; if (historiaEscolhida === 0) dinheiro += 500;
+  if (historiaEscolhida === 1) J.colete = 50;
+  if (historiaEscolhida === 2) darArma(1, 0);
   carregar(intro);
 };
-const lerSave = () => { try { return JSON.parse(localStorage.getItem('rualivre6')); } catch (e) { return null; } };
-const salvar = () => { try { localStorage.setItem('rualivre6', JSON.stringify({ n: M.n, dinheiro, nome: nomeJogador, armas: ARMAS.map(a => [a.tem ? 1 : 0, a.res + a.mun]) })); } catch (e) {} };
+const lerSave = () => { try { return JSON.parse(localStorage.getItem('rualivre7')); } catch (e) { return null; } };
+const salvar = () => { try { localStorage.setItem('rualivre7', JSON.stringify({ n: M.n, dinheiro, nome: nomeJogador, armas: ARMAS.map(a => [a.tem ? 1 : 0, a.res + a.mun]) })); } catch (e) {} };
 el('btnContinuar').style.display = lerSave() ? 'block' : 'none';
 el('btnContinuar').onclick = () => {
   const sv = lerSave(); if (!sv) return;
@@ -1306,21 +1406,21 @@ const perto = (x, z, quem, fala, lado = 1) => [[x + 6 * lado, altura(x, z) + 5, 
 function banner(t, sub) { el('titulao').innerHTML = t + '<small>' + sub + '</small>'; el('titulao').style.opacity = 1; M.banner = 3.5; }
 
 // ===== HISTÓRIA E MISSÕES =====
-const M = { n: 0, ativa: false, etapa: 0, t: 0, inimigos: [], veiculos: [], banner: 0, obj: '', alvo: null, usou: false };
+const M = { n: 0, ativa: false, i: 0, passos: [], inimigos: [], veiculos: [], coisas: [], banner: 0, obj: '', alvo: null, contrato: null };
+const roupas = {}; // reaproveita texturas para não acumular memória
 function npc(x, z, camisa, cabelo, tipo = 'homem') {
-  const p = criarPessoa(matTex(texCamisa(camisa)), mat(0x222226), peles[2], cabelo);
+  const p = criarPessoa(roupas[camisa] ??= matTex(texCamisa(camisa)), roupas.calca ??= mat(0x222226), peles[2], cabelo);
   variar(p, tipo, cabelo, 0x4e342e);
   p.position.set(x, altura(x, z), z);
   Object.assign(p, { vel: 1.5, rota: [[x, z]], alvo: 0, fase: 0, caido: 0, vx: 0, vy: 0, vz: 0, hp: 100, medo: 0, raiva: 0, soco: 0 });
   pedestres.push(p);
   return p;
 }
-// os personagens da história ficam dentro dos esconderijos
-for (const q of QGS) { q.npc = npc(q.pos[0], q.pos[1] - 4.2, q.roupa, q.cabelo, q.tipo); q.npc.amigo = true; }
-function inimigo(x, z, armado, hp = 85) {
+for (const q of LOCAIS) { q.npc = npc(q.pos[0], q.pos[1] - 4.2, q.roupa, q.cabelo, q.tipo); q.npc.amigo = true; }
+function inimigo(x, z, armado, hp = 90) {
   const p = npc(x, z, '#161616', 0x111111);
   Object.assign(p, { capanga: true, armado, hp, vel: 3 });
-  if (armado) caixa(0.1, 0.45, 0.13, matPneu, 0, -0.55, 0, p.bracos[0][1]);
+  if (armado) { const a = modeloArma(hp > 100 ? 5 : 2); a.position.y = -0.4; p.bracos[0][1].add(a); }
   M.inimigos.push(p);
   return p;
 }
@@ -1332,9 +1432,9 @@ function veiculoMissao(cor, x, z, ang, tipo, estacionado = true) {
 function tirarPessoa(p) { cena.remove(p); const i = pedestres.indexOf(p); if (i >= 0) pedestres.splice(i, 1); }
 function limparMissao() {
   M.inimigos.forEach(tirarPessoa); M.inimigos = [];
-  if (M.refem) { tirarPessoa(M.refem); M.refem = null; }
+  M.coisas.forEach(o => o.pernas ? tirarPessoa(o) : cena.remove(o)); M.coisas = [];
   for (const c of M.veiculos) {
-    if (c === carroAtual) continue;
+    if (c === carroAtual || J.anim?.c === c) continue;
     cena.remove(c);
     for (const l of [todosCarros, carros]) { const i = l.indexOf(c); if (i >= 0) l.splice(i, 1); }
   }
@@ -1352,146 +1452,232 @@ function explodir(c) {
   som(70, 0.8, 0.4, 'sawtooth'); tremor = 0.8;
   const d = dist(c, jogador); if (d < 8 && c !== carroAtual) ferir((8 - d) * 8);
 }
-const P = (i, j) => [-C + i * TAMANHO, -C + j * TAMANHO];   // cruzamentos
+const P = (i, j) => [-C + i * TAMANHO, -C + j * TAMANHO];
 const [NENA, SOMBRA, IARA, ZE] = QGS;
+const F = n => [fazendas[n][0] - 14, fazendas[n][1] + 14];   // terreiro de cada fazenda
+
+// ----- tipos de etapa (as missões são montadas com elas) -----
+const etapa = (tipo, ini, passo) => ({ tipo, ini, passo });
+const ir = (alvo, txt, r = 8) => etapa('ir', () => {}, () => { M.obj = txt; M.alvo = alvo; if (chegou(alvo, r)) return 'ok'; });
+const cena_m = planos => etapa('cena', () => cutscene(planos()), () => 'ok');
+function combate(onde, grupo, txt, ondas = 1) {
+  let onda;
+  const criar = () => grupo.forEach(([dx, dz, a, hp]) => { const p = inimigo(onde[0] + dx, onde[1] + dz, a, hp); if (onda > 1) p.raiva = 60; });
+  return etapa('combate', () => { M.inimigos.forEach(tirarPessoa); M.inimigos = []; onda = 1; criar(); }, () => {
+    const v = vivos(); M.obj = txt + ': ' + v.length + (ondas > 1 ? ' (onda ' + onda + '/' + ondas + ')' : ''); M.alvo = v[0] ? pos2(v[0]) : onde;
+    if (!v.length) { if (onda >= ondas) return 'ok'; onda++; criar(); legenda('', 'Chegou reforço!'); }
+  });
+}
+function roubar(onde, tipo, cor, guardas, txt) {
+  return etapa('roubar', () => { M.carro = veiculoMissao(cor, onde[0], onde[1], 0, tipo); guardas.forEach(([dx, dz, a, hp]) => inimigo(onde[0] + dx, onde[1] + dz, a, hp)); }, () => {
+    if (M.carro.vida <= 0) return 'O veículo foi destruído';
+    M.obj = txt; M.alvo = pos2(M.carro); vivos().forEach(p => { if (dist(p, jogador) < 16) p.raiva = 20; });
+    if (carroAtual === M.carro) return 'ok';
+  });
+}
+const entregar = (destino, txt, estrelas = 0) => etapa('entregar', () => { if (estrelas) adicionarProcurado(estrelas); }, () => {
+  const c = M.carro; if (c.vida <= 0) return 'O veículo foi destruído';
+  if (carroAtual !== c) { M.obj = 'Volte para o veículo'; M.alvo = pos2(c); return; }
+  M.obj = txt; M.alvo = destino;
+  if (chegou(destino, 10) && Math.hypot(c.vx, c.vz) < 7) { entrarOuSair(); return 'ok'; }
+});
+const despistar = estrelas => etapa('despistar', () => adicionarProcurado(estrelas), () => { M.obj = 'Despiste a polícia (fuja das viaturas)'; M.alvo = null; if (procurado <= 0) return 'ok'; });
+function pegar(pontos, nome, txt) {
+  let objs;
+  const e = etapa('pegar', () => { objs = pontos.map(([x, z]) => { const o = caixa(0.6, 0.45, 0.2, mat(0xffcc00, { emissive: 0x996600 }), x, altura(x, z) + 1.2, z); M.coisas.push(o); return o; }); }, () => {
+    const r = objs.filter(o => !o.pego);
+    M.obj = txt + ' (E): ' + (objs.length - r.length) + '/' + objs.length; if (!r.length) return 'ok';
+    r.sort((a, b) => dist(a, jogador) - dist(b, jogador)); M.alvo = pos2(r[0]);
+    for (const o of r) o.rotation.y += 0.03;
+  });
+  e.usar = () => { const o = !carroAtual && objs.find(o => !o.pego && dist(o, jogador) < 2.8); if (!o) return false; o.pego = true; cena.remove(o); legenda('', nome + ': pegou!'); som(700, 0.15, 0.1, 'sine'); return true; };
+  return e;
+}
+function destruir(pontos, tipo, cor, txt) {
+  let alvos;
+  return etapa('destruir', () => { alvos = pontos.map(([x, z]) => { inimigo(x - 3.5, z, true, 70); inimigo(x - 3, z + 6, false, 90); return veiculoMissao(cor, x, z, 0, tipo); }); }, () => {
+    for (const c of alvos) if (c.vida <= 8 && !c.explodiu) explodir(c);
+    const r = alvos.filter(c => !c.explodiu); M.obj = txt + ': ' + r.length; if (!r.length) return 'ok';
+    M.alvo = pos2(r[0]);
+  });
+}
+function guiar(c, dt, v) { // dirige um carro da história pelos pontos
+  const [tx, tz] = c.rota[c.alvo], dx = tx - c.position.x, dz = tz - c.position.z, d = Math.hypot(dx, dz);
+  if (d < 2) { c.alvo++; return c.alvo >= c.rota.length; }
+  c.ang = Math.atan2(dx, dz); c.vx = dx / d * v; c.vz = dz / d * v;
+  c.position.x += c.vx * dt; c.position.z += c.vz * dt; c.position.y = altura(c.position.x, c.position.z); inclinar(c);
+  for (const r of c.rodas) r.giro.rotation.x += v / r.r * dt;
+  return false;
+}
+function seguir(rota, txt) {
+  let c, perto_, longe;
+  return etapa('seguir', () => { c = M.alvoCarro = veiculoMissao(0x263238, rota[0][0], rota[0][1], 0, 'sedan', false); c.bloqueado = true; c.rota = rota.slice(1); c.alvo = 0; perto_ = longe = 0; }, dt => {
+    const d = dist(c, jogador);
+    perto_ = d < 10 ? perto_ + dt : Math.max(0, perto_ - dt); longe = d > 75 ? longe + dt : 0;
+    M.alvo = pos2(c); M.obj = txt + (d < 10 ? ' · MUITO PERTO!' : d > 75 ? ' · VOCÊ ESTÁ PERDENDO ELE!' : ' · distância boa');
+    if (perto_ > 4) return 'Você foi notado'; if (longe > 8) return 'Você perdeu o alvo';
+    if (guiar(c, dt, d > 60 ? 6 : 10)) { c.vx = c.vz = 0; c.bloqueado = false; return 'ok'; }
+  });
+}
+function cacar(rota, cor, txt) {
+  let c;
+  return etapa('cacar', () => { c = M.alvoCarro = veiculoMissao(cor, rota[0][0], rota[0][1], 0, 'esportivo', false); c.bloqueado = true; c.rota = rota; c.alvo = 1; }, dt => {
+    M.alvo = pos2(c); M.obj = txt + ': ' + Math.max(0, Math.ceil(c.vida - 25)) + '%';
+    if (c.alvo >= c.rota.length) c.alvo = 0;
+    guiar(c, dt, dist(c, jogador) < 100 ? 15 : 4);
+    if (c.vida <= 25) { c.vx = c.vz = 0; c.bloqueado = false; carros.push(c); return 'ok'; }
+  });
+}
+function capturar(onde, nome, camisa) {
+  let d;
+  const e = etapa('capturar', () => { d = M.refem = npc(onde[0], onde[1], camisa, 0x777777); d.alvo_missao = true; d.vel = 2.2; d.rota = [[onde[0], onde[1] - 6], [onde[0], onde[1] + 6]]; M.coisas.push(d); inimigo(onde[0] + 3, onde[1] + 2, false, 110); inimigo(onde[0] - 3, onde[1] - 2, true, 80); inimigo(onde[0] + 1, onde[1] - 5, true, 80); }, () => {
+    if (d.hp <= 0) return nome + ' morreu';
+    if (d.hp < 50 && !d.rendido) { d.rendido = true; d.caido = 25; d.vx = d.vz = 0; d.vy = 2; }
+    M.alvo = pos2(d);
+    if (d.caido > 0) {
+      d.caido = Math.max(d.caido, 3); M.obj = 'Chegue perto de ' + nome + ' e aperte E';
+      if (d.preso) return 'ok';
+    } else M.obj = 'Derrube ' + nome + ' na mão, sem matar';
+  });
+  e.usar = () => { if (carroAtual || !(d.caido > 0) || dist(d, jogador) >= 3) return false; d.preso = d.sumido = true; d.visible = false; legenda(nome, 'Calma! Eu vou! Só não me mata!'); return true; };
+  return e;
+}
+const transportar = (destino, txt) => etapa('transportar', () => {}, () => {
+  M.alvo = destino; M.obj = carroAtual ? txt : 'Pegue um veículo para levar seu passageiro';
+  if (carroAtual && chegou(destino, 10)) return 'ok';
+});
+
+// ----- cenas -----
+function falas(q, lista) { // conversa dentro do local
+  const [x, z] = pos2(q.npc);
+  return lista.map(([quem, fala], i) => { const l = i % 2 ? -1 : 1; return [[x + 3.8 * l, 5.4, z + 5.6], [x + 1.8 * l, 3.4, z + 4], [x, 1.9, z], quem, fala]; });
+}
+const panorama = (p, quem, fala, l = 1) => [[p[0] - 40 * l, 34, p[1] + 55], [p[0] - 15 * l, 18, p[1] + 30], [p[0], 3, p[1]], quem, fala];
+const euAqui = (quem, fala, l = 1) => perto(jogador.position.x, jogador.position.z, quem, fala, l);
 
 function intro() {
   jogador.position.set(meio, 0, meio + 4); camGiro = Math.PI;
+  const eu = nomeJogador;
   cutscene([
-    [[-320, 130, 280], [-150, 85, 170], [0, 10, 0], '', 'PORTO BRASA. Aqui a polícia, os bancos e o porto obedecem a um homem só: o Coronel Vargas.'],
-    [[40, 45, 70], [10, 25, 35], [-40, 5, -40], '', 'Há um ano, quatro pessoas tentaram roubar o cofre dele. Alguém vendeu o plano. Só uma foi presa: ' + nomeJogador + '.'],
-    perto(meio, meio + 4, nomeJogador, 'Um ano numa cela pensando em quem me entregou. Hoje eu saí.'),
-    perto(NENA.pos[0], NENA.pos[1] + 9, 'Nena (telefone)', 'Eu sei que você tá solto. Vem na minha oficina. Procura o N no mapa e entra. Temos contas a acertar.')
-  ], () => banner('SANGUE E ASFALTO', 'Vá até a Oficina da Nena (N)'));
+    [[-420, 160, 330], [-220, 100, 210], [0, 10, 0], '', 'PORTO BRASA. Uma cidade entre o mar e a serra, onde a polícia, os bancos e o porto respondem a um homem só.'],
+    panorama(DELEG.pos, '', 'O Coronel Augusto Vargas. Ex-militar, empresário, "benfeitor". Dono de tudo o que dá lucro e de todos que têm preço.'),
+    panorama(HOSP.pos, '', 'Há um ano, quatro pessoas tentaram abrir o cofre particular dele: Nena, Sombra, ' + eu + ' e o irmão mais novo, Caio.', -1),
+    panorama(P(7, 7), '', 'Alguém entregou o plano. Houve tiros no estacionamento. Caio sumiu na fumaça e foi dado como morto.'),
+    perto(meio, meio + 4, eu, 'Peguei um ano. Trezentos e sessenta e cinco dias repetindo a mesma pergunta: quem vendeu a gente?'),
+    perto(meio, meio + 4, eu, 'O corpo do meu irmão nunca apareceu. E morto sem corpo, pra mim, é conversa mal contada.', -1),
+    panorama(NENA.pos, 'Nena (telefone)', 'Fiquei sabendo que te soltaram. Não vai pra casa, tem gente do Coronel te esperando lá.'),
+    perto(NENA.porta[0], NENA.porta[1], 'Nena (telefone)', 'Vem pra minha oficina. Procura o N no mapa. E ouve: aqui ninguém te dá arma de graça. Ou compra, ou acha.', -1)
+  ], () => banner('SANGUE E ASFALTO', 'Capítulo 1 · Vá até a Oficina da Nena (N)'));
 }
 
 const MISSOES = [
-  { nome: 'Ferro Novo', dono: NENA, premio: 500,
-    falas: ['Olha quem voltou. Sem carro bom a gente não faz nada contra o Vargas.', 'O sobrinho dele tem um esportivo amarelo, vigiado por dois capangas. Rouba e traz inteiro pra minha porta.'],
-    iniciar() { const [x, z] = P(7, 2); M.carro = veiculoMissao(0xffc400, x + 3, z + 6, 0, 'esportivo'); inimigo(x + 5, z + 3, false); inimigo(x - 2, z + 9, false); },
-    passo() {
-      const c = M.carro;
-      if (c.vida <= 0) return 'O carro foi destruído';
-      if (carroAtual !== c) { M.obj = 'Roube o esportivo amarelo'; M.alvo = pos2(c); vivos().forEach(p => { if (dist(p, jogador) < 14) p.raiva = 20; }); }
-      else { M.obj = 'Leve o carro até a porta da Oficina'; M.alvo = NENA.porta; if (chegou(NENA.porta, 9) && Math.hypot(c.vx, c.vz) < 6) { soltarJogador(c); return 'ok'; } }
-    } },
-  { nome: 'Recado em Chamas', dono: NENA, premio: 900,
-    falas: ['O Vargas lava dinheiro com três vans de entrega. Sem van, sem dinheiro.', 'Pega essa pistola. Quero as três queimando.'],
-    iniciar() {
-      darArma(2, 120);
-      for (const [i, j] of [[2, 6], [3, 9], [6, 8]]) { const [x, z] = P(i, j); veiculoMissao(0x7f0000, x + 4, z + 14, 0, 'van'); inimigo(x - 3, z + 14, true, 60); }
-    },
-    passo() {
-      for (const c of M.veiculos) if (c.vida <= 8 && !c.explodiu) explodir(c);
-      const r = M.veiculos.filter(c => !c.explodiu);
-      M.obj = 'Destrua as vans (tiros ou batidas): ' + r.length + ' restantes'; M.alvo = r[0] ? pos2(r[0]) : null;
-      if (!r.length) return 'ok';
-    } },
-  { nome: 'Lista Negra', dono: SOMBRA, premio: 1300,
-    falas: ['A Nena disse que você quer o nome do traidor. Informação custa serviço.', 'A gangue da Rua Sete cobra pro Vargas e matou meu primo. Limpa o ponto deles. Leva essa metralhadora.'],
-    iniciar() { darArma(3, 180); J.colete = 100; const [x, z] = P(9, 2); for (const [dx, dz, a, hp] of [[0, 0, true, 150], [4, 3, true, 70], [-4, 2, false, 90], [3, -5, true, 70], [-3, -6, false, 90], [0, 9, true, 70]]) inimigo(x + dx, z + dz, a, hp); },
-    passo() { const v = vivos(); M.obj = 'Elimine a gangue da Rua Sete: ' + v.length + ' restantes'; M.alvo = v[0] ? pos2(v[0]) : P(9, 2); if (!v.length) return 'ok'; } },
-  { nome: 'Carona Forçada', dono: SOMBRA, premio: 1800,
-    falas: ['O Doutor Pacheco é o contador do Coronel. Ele sabe quem te vendeu.', 'Quero ele VIVO. Derruba na mão, joga num carro e entrega no Galpão da Iara.'],
-    iniciar() {
-      const [x, z] = P(3, 6); const d = M.refem = npc(x, z, '#eeeeee', 0x777777); d.alvo_missao = true; d.vel = 2.2; d.rota = [[x, z - 5], [x, z + 5]];
-      inimigo(x + 3, z + 2, false, 90); inimigo(x - 3, z - 2, true, 70);
-    },
-    passo() {
-      const d = M.refem;
-      if (M.etapa === 0) {
-        if (d.hp <= 0) return 'Você matou o contador';
-        if (d.hp < 50 && !d.rendido) { d.rendido = true; d.caido = 25; d.vx = d.vz = 0; d.vy = 2; }
-        if (d.caido > 0) {
-          d.caido = Math.max(d.caido, 3); M.obj = 'Chegue perto do Pacheco e aperte E para capturar';
-          if (M.usou && !carroAtual && dist(d, jogador) < 3) { M.etapa = 1; d.sumido = true; d.visible = false; legenda('Pacheco', 'Não! Eu pago o dobro! Me solta!'); }
-        } else M.obj = 'Derrube o Pacheco com socos (não use arma!)';
-        M.alvo = pos2(d);
-      } else {
-        M.obj = carroAtual ? 'Leve o refém até o Galpão da Iara (I)' : 'Entre em um veículo com o refém'; M.alvo = IARA.porta;
-        if (carroAtual && chegou(IARA.porta, 10)) return 'ok';
-      }
-    } },
-  { nome: 'Carga Quente', dono: IARA, premio: 2600,
-    falas: ['O Pacheco abriu o bico: a prova contra o Coronel viaja num caminhão guardado na Fazenda 1.', 'Rouba o caminhão e traz pra cá. A polícia é dele, então se prepara. Toma a espingarda.'],
-    iniciar() { darArma(4, 48); J.colete = 100; const [fx, fz] = fazendas[0]; M.carro = veiculoMissao(0x37474f, fx - 14, fz + 14, 0, 'caminhao'); for (const [dx, dz, a] of [[-8, 14, true], [-18, 22, true], [-22, 8, false], [4, 12, true]]) inimigo(fx + dx, fz + dz, a, 75); },
-    passo() {
-      const c = M.carro;
-      if (c.vida <= 0) return 'A carga foi destruída';
-      if (carroAtual !== c) { M.obj = 'Roube o caminhão na Fazenda 1'; M.alvo = pos2(c); }
-      else {
-        if (M.etapa === 0) { M.etapa = 1; adicionarProcurado(2); legenda('Iara (rádio)', 'Acionaram a polícia! Não para!'); }
-        M.obj = 'Leve o caminhão até o Galpão'; M.alvo = IARA.porta;
-        if (chegou(IARA.porta, 12)) { soltarJogador(c); procurado = 0; atualizarProcuradoHUD(); return 'ok'; }
-      }
-    } },
-  { nome: 'O Coronel', dono: ZE, premio: 10000,
-    falas: ['Fui eu que ensinei os quatro a abrir cofre. Os papéis do caminhão mostram: quem te vendeu foi o próprio Vargas, ele armou o roubo pra receber o seguro.', 'Agora ele tá fugindo num carro preto no centro. Leva meu fuzil e termina isso.'],
-    iniciar() {
-      darArma(5, 210); J.hp = J.colete = 100; const [x, z] = P(7, 7);
-      const c = M.carro = veiculoMissao(0x050505, x + 3, z, 0, 'sedan', false); c.bloqueado = true; c.rota = [P(7, 9), P(9, 9), P(9, 3), P(5, 3), P(5, 9), P(7, 7)]; c.alvo = 0;
-    },
-    passo(dt) {
-      const c = M.carro;
-      if (M.etapa === 0) {
-        M.alvo = pos2(c); M.obj = 'Destrua o carro do Coronel: ' + Math.max(0, Math.ceil(c.vida - 35)) + '%';
-        const [tx, tz] = c.rota[c.alvo], dx = tx - c.position.x, dz = tz - c.position.z, d = Math.hypot(dx, dz);
-        if (d < 2) c.alvo = (c.alvo + 1) % c.rota.length;
-        const v = dist(c, jogador) < 90 ? 13 : 4;
-        c.ang = Math.atan2(dx, dz); c.vx = dx / (d || 1) * v; c.vz = dz / (d || 1) * v;
-        c.position.x += c.vx * dt; c.position.z += c.vz * dt; inclinar(c);
-        for (const r of c.rodas) r.giro.rotation.x += v / r.r * dt;
-        if (c.vida <= 35) {
-          M.etapa = 1; c.vx = c.vz = 0; c.bloqueado = false; carros.push(c);
-          const [x, z] = pos2(c);
-          const chefe = inimigo(x + 3, z, true, 240); chefe.scale.set(1.3, 1.15, 1.3); inimigo(x - 3, z + 1, true, 80); inimigo(x, z + 5, false, 90); inimigo(x, z - 5, true, 80);
-          cutscene([perto(x + 3, z, 'Coronel Vargas', 'Um ano na cadeia não te ensinou nada, ' + nomeJogador + '? Nesta cidade, quem manda sou eu!')]);
-        }
-      } else {
-        const v = vivos(); M.obj = 'Acabe com o Coronel e os guardas: ' + v.length; M.alvo = v[0] ? pos2(v[0]) : null;
-        if (!v.length) return 'ok';
-      }
-    } }
+  { nome: 'Ferro Novo', dono: NENA, premio: 700,
+    falas: e => [['Nena', 'Olha você. Mais magro. Senta... não, não senta, a gente não tem tempo.'], [e, 'Quem vendeu a gente, Nena?'], ['Nena', 'Se eu soubesse, o desgraçado já tava debaixo da terra. Mas pra descobrir a gente precisa de dinheiro, e pra fazer dinheiro precisa de carro.'], ['Nena', 'O sobrinho do Coronel desfila num esportivo amarelo. Dois seguranças. Começa pequeno, mas começa onde dói.'], [e, 'Fechado. Trago ele inteiro.']],
+    passos: () => [ir(P(9, 2), 'Procure o esportivo amarelo', 40), roubar([P(9, 2)[0] + 3, P(9, 2)[1] + 8], 'esportivo', 0xffc400, [[3, -3, false, 100], [-5, 4, false, 100], [4, 7, false, 100]], 'Roube o esportivo (derrube os seguranças)'), entregar(NENA.porta, 'Leve o carro até a Oficina', 1), despistar(0)],
+    fim: e => [['Nena', 'Bonito. Esse carro paga nosso primeiro mês de guerra.'], ['Nena', 'No porta-luvas tinha um recibo: pagamento mensal pra um tal de "P". Guarda esse nome.']] },
+  { nome: 'Dívida de Rua', dono: NENA, premio: 900,
+    falas: e => [['Nena', 'Os cobradores do Coronel passaram aqui. Levaram o caixa de três comerciantes que me ajudaram quando você tava preso.'], [e, 'Quantos são?'], ['Nena', 'Espalhados em dois pontos. Pega o dinheiro de volta e devolve com um recado.'], [e, 'O recado vai na mão.']],
+    passos: () => [combate(P(3, 7), [[0, 3, false, 100], [3, -2, false, 100], [-3, 0, false, 100]], 'Derrube os cobradores'), pegar([[P(3, 7)[0], P(3, 7)[1] + 5]], 'Dinheiro', 'Pegue a sacola'), combate(P(10, 5), [[0, 3, false, 120], [3, -2, true, 80], [-3, 0, false, 120], [0, -5, false, 100]], 'Acabe com o segundo grupo'), pegar([[P(10, 5)[0] + 3, P(10, 5)[1]], [P(10, 5)[0] - 3, P(10, 5)[1] + 6]], 'Dinheiro', 'Recupere as sacolas'), ir(NENA.porta, 'Volte para a Oficina')],
+    fim: e => [['Nena', 'O povo da rua vai lembrar disso. E o Coronel também.'], ['Nena', 'Vai falar com o Sombra, no bar. Ele ouve tudo. Se alguém sabe quem é "P", é ele.']] },
+  { nome: 'Olhos na Rua', dono: SOMBRA, premio: 1400,
+    falas: e => [['Sombra', 'O fantasma voltou. Quer um drinque? Não? Melhor, tá na sua conta antiga ainda.'], [e, 'Quem é "P"?'], ['Sombra', 'Calma. Tem um sedã cinza que sai do centro toda noite levando uma mala. Segue ele sem ser visto.'], ['Sombra', 'Nem colado, nem longe. Descobre onde a mala para. E vai preparado: lá deve ter gente armada.'], [e, 'Se for armado, eu me viro.']],
+    passos: () => [ir(P(5, 6), 'Pegue um veículo e vá ao ponto de partida do sedã', 25), seguir([P(5, 6), P(5, 10), P(9, 10), P(9, 12), P(13, 12), P(13, 8), P(11, 8)], 'Siga o sedã cinza'), cena_m(() => [panorama(P(11, 8), 'Capanga', 'O Doutor Pacheco disse que a mala fica aqui até sexta. Ninguém encosta.'), euAqui(nomeJogador, 'Pacheco. Aí está o "P".')]), combate(P(11, 8), [[3, 4, true, 80], [-3, 3, false, 110], [0, 8, true, 80], [5, -4, false, 110]], 'Elimine a escolta'), pegar([[P(11, 8)[0], P(11, 8)[1] + 3]], 'Mala', 'Pegue a mala'), ir(SOMBRA.porta, 'Leve a mala ao Sombra')],
+    fim: e => [['Sombra', 'Livro-caixa. Doutor Pacheco, contador do Coronel. Tem pagamento pra delegado, juiz, vereador...'], ['Sombra', 'E uma linha estranha: "hospedagem — C.", paga todo mês há exatamente um ano.'], [e, 'C... de Caio?'], ['Sombra', 'Não coloca esperança onde só tem uma letra.']] },
+  { nome: 'Fogo no Caixa', dono: SOMBRA, premio: 2200,
+    falas: e => [['Sombra', 'Pra fazer o Pacheco sair da toca, a gente precisa quebrar o caixa dele.'], ['Sombra', 'Três vans transportam o dinheiro sujo. Queima as três. Batida, bala, taco... eu não julgo o método.'], [e, 'E a polícia?'], ['Sombra', 'É do Coronel. Vai aparecer em peso. Some antes de voltar pro meu bar, não quero giroflex na porta.']],
+    passos: () => [destruir([[P(2, 6)[0] + 4, P(2, 6)[1] + 14], [P(8, 11)[0] + 4, P(8, 11)[1] + 14], [P(12, 3)[0] + 4, P(12, 3)[1] + 14]], 'van', 0x7f0000, 'Destrua as vans'), despistar(3), ir(SOMBRA.porta, 'Volte ao bar')],
+    fim: e => [['Sombra', 'Três fogueiras. O Coronel ligou gritando pro Pacheco, meu informante ouviu.'], ['Sombra', 'O contador vai sair da cidade. A Iara sabe a rota. Fala com ela no galpão.']] },
+  { nome: 'Carona Forçada', dono: IARA, premio: 3000,
+    falas: e => [['Iara', 'Então você é a lenda. Eu era a motorista reserva naquela noite. Ninguém me chamou.'], [e, 'Sorte sua.'], ['Iara', 'O Pacheco passa perto da praça do lado oeste com três seguranças. Quero ele vivo e falando.'], ['Iara', 'Derruba na mão. Joga num carro. Traz pra cá. E se alguém seguir vocês... a gente recebe como se deve.']],
+    passos: () => [ir(P(3, 11), 'Vá até a rota do Pacheco', 35), capturar(P(3, 11), 'Pacheco', '#eeeeee'), transportar(IARA.porta, 'Leve o Pacheco ao Galpão'), cena_m(() => [panorama(IARA.pos, 'Iara', 'Dois carros vindo! Eles seguiram vocês! Segura a porta!')]), combate(IARA.porta, [[-9, 6, false, 100], [9, 7, true, 80], [0, 12, false, 110], [-14, 8, true, 80]], 'Defenda o Galpão', 2)],
+    fim: e => [['Pacheco', 'Eu só faço conta! O Coronel sabia do assalto uma semana antes!'], [e, 'Quem contou?'], ['Pacheco', 'Ninguém... ele que plantou a ideia. Queria o seguro do cofre. Vocês eram o álibi.'], [e, 'E o meu irmão?'], ['Pacheco', 'As provas saem hoje num caminhão pra fazenda. Pergunta pra elas.']] },
+  { nome: 'Carga Quente', dono: IARA, premio: 3800,
+    falas: e => [['Iara', 'O caminhão tá na Fazenda 3, zona rural. Estrada de terra, pouca testemunha e muito capanga.'], [e, 'Vai ser fácil.'], ['Iara', 'Não vai. Compra colete, abastece a munição. Quando o motor ligar, a cidade inteira vai saber.'], ['Iara', 'Leva pro Seu Zé, no rancho. Foi ele que ensinou vocês a abrir cofre, lembra?']],
+    passos: () => [ir(F(2), 'Vá até a Fazenda 3', 45), combate(F(2), [[8, 4, true, 80], [-8, 10, true, 80], [0, 16, false, 120], [12, 14, false, 120], [-12, -4, true, 80]], 'Limpe a fazenda'), roubar([F(2)[0] - 4, F(2)[1] + 2], 'caminhao', 0x37474f, [], 'Entre no caminhão'), entregar(ZE.porta, 'Leve o caminhão ao Rancho do Seu Zé', 2), despistar(0)],
+    fim: e => [['Seu Zé', 'Meu menino... Entra, antes que o vizinho veja.'], ['Seu Zé', 'Contrato de seguro, assinado três dias ANTES do assalto. Foi armação mesmo.'], [e, 'Falta uma peça. O que aconteceu no estacionamento.'], ['Seu Zé', 'O vídeo daquela noite sumiu. Mas polícia corrupta guarda tudo: é a garantia dela.']] },
+  { nome: 'Arquivo Morto', dono: ZE, premio: 4500,
+    falas: e => [['Seu Zé', 'A fita está na Delegacia Central, na sala dos fundos. A Delegada Moura guarda como seguro contra o próprio Coronel.'], [e, 'Quer que eu roube uma delegacia.'], ['Seu Zé', 'Quero que você entre, pegue e saia. O resto é correria, e correr você sabe.'], ['Seu Zé', 'Depois traz aqui. E toma cuidado, filho. Já enterrei gente demais.']],
+    passos: () => [ir(DELEG.porta, 'Vá até a Delegacia (D)', 10), pegar([[DELEG.pos[0] - 3.6, DELEG.pos[1] - 1]], 'Fita', 'Pegue a fita lá dentro'), despistar(4), ir(ZE.porta, 'Leve a fita ao Rancho')],
+    fim: e => [['', 'Na tela, imagem granulada: fumaça, gritos, o estacionamento do banco. Caio cai ferido na perna.'], ['', 'Dois homens o arrastam para um carro preto. No banco de trás, o Coronel Vargas.'], [e, 'Ele tá vivo. Um ano... ele levou meu irmão.'], ['Seu Zé', 'O telefone. É a Nena, e ela tá gritando.']] },
+  { nome: 'Queima de Arquivo', dono: NENA, premio: 5200,
+    falas: e => [['Nena', 'Eles sabem da fita. Pegaram o Sombra na saída do bar, deixaram ele no hospital.'], [e, 'Ele vai aguentar?'], ['Nena', 'Vai, é ruim demais pra morrer. Mas agora vêm pra cá. Três levas, no mínimo.'], ['Nena', 'Essa oficina é do meu pai. Ninguém vai botar fogo nela.']],
+    passos: () => [combate(NENA.porta, [[-10, 6, true, 80], [10, 6, false, 120], [0, 14, true, 80], [-16, 8, false, 110]], 'Defenda a Oficina', 3), cacar([P(6, 5), P(6, 11), P(12, 11), P(12, 2), P(6, 2)], 0x8b0000, 'Alcance o mandante e destrua o carro'), ir(HOSP.porta, 'Visite o Sombra no Hospital (H)')],
+    fim: e => [['Sombra', 'Cof... você devia ver o outro cara.'], ['Dra. Helena', 'Ele precisa descansar. E você precisa saber de uma coisa: há um ano me levaram de olhos vendados pra tratar um rapaz baleado.'], ['Dra. Helena', 'Num sítio na serra. Ele repetia um nome. O seu.']] },
+  { nome: 'O Irmão', dono: ZE, premio: 6500,
+    falas: e => [['Seu Zé', 'A doutora lembra de três coisas: um silo, um galo cantando e uma placa. São três fazendas possíveis.'], ['Seu Zé', 'Procura as pistas em cada uma. Quando achar o cativeiro, tira ele de lá e leva direto pro hospital.'], [e, 'Eu volto com ele. Ou não volto.'], ['Seu Zé', 'Volta. Os dois.']],
+    passos: () => [pegar([F(3), F(5), F(8)], 'Pista', 'Procure pistas nas fazendas 4, 6 e 9'), ir(F(10), 'O cativeiro é na Fazenda 11', 50), combate(F(10), [[6, 6, true, 80], [-8, 8, true, 80], [0, 14, false, 130], [14, 2, true, 80], [-14, -4, false, 130], [4, -8, true, 200]], 'Invada o cativeiro'), pegar([[F(10)[0] + 2, F(10)[1] - 2]], 'Chave', 'Abra o cativeiro'), cena_m(() => [euAqui('Caio', 'Você demorou. Um ano inteiro, hein?'), euAqui(nomeJogador, 'Peguei trânsito. Consegue andar?', -1), euAqui('Caio', 'Mal. E tem mais: eu ouvi tudo lá dentro. O Vargas não é o topo. Ele presta contas pra alguém na capital.')]), transportar(HOSP.porta, 'Leve o Caio ao Hospital')],
+    fim: e => [['Dra. Helena', 'Ele vai ficar bem. Vai mancar um pouco.'], ['Caio', 'Antes de dormir: o Vargas embarca amanhã. Se sair da cidade, a gente nunca mais pega.']] },
+  { nome: 'A Queda do Coronel', dono: NENA, premio: 15000,
+    falas: e => [['Nena', 'Todo mundo aqui: eu, o Sombra de muleta, a Iara e o Zé. Hoje acaba.'], ['Iara', 'Ele sai da cobertura num carro blindado, rumo ao porto.'], ['Sombra', 'Se o carro parar, ele desce com a guarda pessoal. Veteranos.'], ['Nena', 'Não tô te dando arma. Tô te dando tempo: vai comprar o que precisar antes.'], [e, 'Um ano. Hoje ele paga cada dia.']],
+    passos: () => [ir(P(7, 8), 'Prepare-se e vá ao ponto de saída do Coronel', 30), cacar([P(7, 7), P(7, 12), P(2, 12), P(2, 2), P(12, 2), P(12, 7)], 0x050505, 'Destrua o blindado do Coronel'), cena_m(() => [panorama(pos2(M.alvoCarro), 'Coronel Vargas', 'Um ano na cadeia não te ensinou nada? Nesta cidade, quem manda sou eu!'), euAqui(nomeJogador, 'Mandava.')]), etapa('combate', () => { const [x, z] = pos2(M.alvoCarro); const v = inimigo(x + 4, z, true, 300); v.scale.set(1.3, 1.15, 1.3); for (const [dx, dz, a, hp] of [[-4, 1, true, 100], [0, 6, false, 140], [0, -6, true, 100], [7, 5, true, 100], [-7, -4, false, 140]]) inimigo(x + dx, z + dz, a, hp); }, () => { const v = vivos(); M.obj = 'Derrube o Coronel e a guarda: ' + v.length; M.alvo = v[0] ? pos2(v[0]) : null; if (!v.length) return 'ok'; }), despistar(3), ir(HOSP.porta, 'Volte para o seu irmão no Hospital')],
+    fim: e => [['Caio', 'Acabou?'], [e, 'O Vargas acabou.'], ['', 'O celular do Coronel, esquecido no bolso do casaco, começa a tocar. Número da capital.'], ['Voz', 'Augusto? Não importa quem está ouvindo. Você derrubou um funcionário meu.'], ['Voz', 'Porto Brasa tem uma semana pra me devolver o que é meu. Depois disso, eu vou buscar. Começando pela sua família.'], ['', 'FIM DO CAPÍTULO 1. A história continua: pegue contratos com seus aliados enquanto se arma para o Senador.']] }
 ];
-function interagir() {
-  if (carroAtual || J.morto || J.caido > 0) return false;
-  const q = QGS.find(q => dist(q.npc, jogador) < 5);
-  if (!q) return false;
-  const m = MISSOES[M.n];
-  if (M.ativa) legenda(q.quem, 'Termina o serviço primeiro.');
-  else if (!m) legenda(q.quem, 'A cidade é sua agora.');
-  else if (m.dono !== q) legenda(q.quem, 'Nada pra você agora. Fala com ' + m.dono.quem + '.');
-  else {
-    const [x, z] = pos2(q.npc);
-    const plano = (fala, l) => [[x + 3.5 * l, 5.5, z + 5.5], [x + 1.8 * l, 3.6, z + 4], [x, 1.9, z], q.quem, fala];
-    limparMissao(); q.teto.visible = false;
-    cutscene(m.falas.map((f, i) => plano(f, i % 2 ? -1 : 1)), () => { M.ativa = true; M.etapa = 0; M.alvo = null; M.obj = ''; m.iniciar(); banner(m.nome, 'Missão ' + (M.n + 1) + ' de ' + MISSOES.length); });
+// depois da 10ª: contratos sem fim enquanto o capítulo 2 se aproxima
+function contrato(q) {
+  const i = Math.floor(sortear(1, 13)), j = Math.floor(sortear(1, 13)), alvo = P(i, j), tipo = Math.floor(sortear(0, 3));
+  const passos = tipo === 0 ? () => [combate(alvo, [[0, 3, true, 90], [3, -2, false, 120], [-3, 0, true, 90], [0, -6, false, 120]], 'Elimine os homens do Senador', 2)]
+    : tipo === 1 ? () => [roubar([alvo[0] + 3, alvo[1] + 8], 'esportivo', escolher(coresCarro), [[3, -3, true, 90], [-5, 4, false, 120]], 'Roube o carro encomendado'), entregar(q.porta, 'Entregue o carro', 2), despistar(0)]
+    : () => [cacar([alvo, P(i, 13), P(13, 13), P(13, 1), P(i, 1)], 0x4a148c, 'Destrua o carro do mensageiro'), despistar(2)];
+  return { nome: 'Contrato · Rumo ao Senador', dono: q, premio: 2500, passos, falas: e => [[q.quem, 'Chegou gente da capital fazendo perguntas. Tenho um serviço pra mandar o recado de volta.'], [e, 'Manda.']] };
+}
+const missaoAtual = () => MISSOES[M.n] || M.contrato;
+
+function servico(q) { // hospital e delegacia
+  if (q === HOSP) {
+    if (J.hp >= 100 && J.colete >= 100) return legenda(q.quem, 'Você está inteiro. Volte se precisar.');
+    if (dinheiro < 150) return legenda(q.quem, 'O tratamento completo custa R$ 150.');
+    dinheiro -= 150; J.hp = 100; legenda(q.quem, 'Prontinho. Curativos feitos. (R$ 150)');
+  } else {
+    if (!procurado) return legenda(q.quem, 'Aqui ninguém passa dos fundos. Circulando.');
+    const preco = procurado * 400;
+    if (dinheiro < preco) return legenda(q.quem, 'Sua ficha só some por R$ ' + preco + '.');
+    dinheiro -= preco; procurado = 0; atualizarProcuradoHUD(); legenda(q.quem, 'Ficha? Que ficha? (R$ ' + preco + ')');
   }
+  el('dinheiroVal').textContent = dinheiro;
+}
+function interagir() {
+  if (carroAtual || J.anim || J.morto || J.caido > 0) return false;
+  if (M.ativa && M.passos[M.i].usar?.()) return true;
+  const q = LOCAIS.find(q => dist(q.npc, jogador) < 5);
+  if (!q) return false;
+  if (q === HOSP || q === DELEG) { servico(q); return true; }
+  if (M.ativa) { legenda(q.quem, 'Termina o serviço primeiro.'); return true; }
+  if (M.n >= MISSOES.length && (!M.contrato || M.contrato.dono !== q)) M.contrato = contrato(q);
+  const m = missaoAtual();
+  if (m.dono !== q) { legenda(q.quem, 'Nada pra você agora. Fala com ' + m.dono.quem + '.'); return true; }
+  limparMissao(); q.teto.visible = false;
+  cutscene(falas(q, m.falas(nomeJogador)), () => {
+    M.ativa = true; M.i = 0; M.alvo = null; M.obj = ''; M.passos = m.passos(); M.passos[0].ini();
+    banner(m.nome, M.n < MISSOES.length ? 'Missão ' + (M.n + 1) + ' de ' + MISSOES.length : 'Contrato');
+  });
   return true;
 }
 function fimMissao(res) {
+  const m = missaoAtual();
   M.ativa = false; M.alvo = null;
-  if (res !== 'ok') { limparMissao(); banner('MISSÃO FALHOU', res + ' · volte ao esconderijo'); return; }
-  const m = MISSOES[M.n]; M.n++; dinheiro += m.premio; el('dinheiroVal').textContent = dinheiro;
-  banner('MISSÃO CUMPRIDA', '+ R$ ' + m.premio); som(520, 0.5, 0.15, 'triangle'); salvar();
-  if (M.n === MISSOES.length) {
-    const [x, z] = pos2(jogador); procurado = 0; atualizarProcuradoHUD();
-    cutscene([perto(x, z, nomeJogador, 'Acabou, Vargas. A cidade não te deve mais nada.'), perto(x, z, 'Nena (telefone)', 'Os papéis tão em todos os jornais. Mas tinha um nome a mais naquela lista...', -1), [[x - 40, 25, z + 60], [x - 120, 110, z + 180], [x, 5, z], '', 'FIM DO CAPÍTULO 1. Porto Brasa agora é sua.']], () => banner('FIM DO CAPÍTULO 1', 'Obrigado por jogar!'));
-  }
+  if (res !== 'ok') { limparMissao(); banner('MISSÃO FALHOU', res + ' · volte ao contato'); return; }
+  dinheiro += m.premio; el('dinheiroVal').textContent = dinheiro;
+  if (M.n < MISSOES.length) M.n++; else M.contrato = null;
+  salvar(); som(520, 0.5, 0.15, 'triangle');
+  const aviso = () => banner('MISSÃO CUMPRIDA', '+ R$ ' + m.premio);
+  if (m.fim) cutscene(m.fim(nomeJogador).map(([quem, fala], i) => i % 2 ? euAqui(quem, fala, -1) : euAqui(quem, fala)), aviso); else aviso();
 }
 function atualizarMissoes(dt) {
   if (M.banner > 0) M.banner -= dt;
   el('titulao').style.opacity = M.banner > 0 ? 1 : 0;
-  const m = MISSOES[M.n], q = dentroDe();
-  for (const g of QGS) g.teto.visible = g !== q;
+  const m = missaoAtual(), q = dentroDe();
+  for (const g of LOCAIS) g.teto.visible = g !== q;
   if (M.ativa) {
     if (J.morto) fimMissao('Você caiu');
-    else { const r = m.passo(dt); if (r) fimMissao(r); }
-  } else if (m) { M.alvo = m.dono.pos; M.obj = (q === m.dono ? 'Fale com ' + m.dono.quem + ' (E)' : 'Vá até ' + m.dono.nome + ' (' + m.dono.letra + ') e entre'); }
-  else { M.alvo = null; M.obj = ''; }
-  M.usou = false;
+    else {
+      const r = M.passos[M.i].passo(dt);
+      if (r === 'ok') { M.i++; if (M.i >= M.passos.length) fimMissao('ok'); else { M.passos[M.i].ini(); som(600, 0.2, 0.08, 'sine'); } }
+      else if (r) fimMissao(r);
+    }
+  } else if (m) { M.alvo = m.dono.pos; M.obj = q === m.dono ? 'Fale com ' + m.dono.quem + ' (E)' : 'Vá até ' + m.dono.nome + ' (' + m.dono.letra + ') e entre'; }
+  else { M.alvo = null; M.obj = 'Fale com qualquer aliado para pegar um contrato'; }
   el('missaoHUD').style.display = M.obj ? 'block' : 'none';
-  el('missTitulo').textContent = M.ativa ? m.nome : m ? 'Próxima: ' + m.nome : '';
+  el('missTitulo').textContent = M.ativa ? m.nome : m ? 'Próxima: ' + m.nome : 'Capítulo 2 em breve';
   el('missObjs').textContent = M.obj;
 }
 
@@ -1508,7 +1694,6 @@ addEventListener('keydown', e => {
   teclas[e.code] = true;
   if (e.code === 'KeyE') {
     // tenta loja primeiro
-    M.usou = true;
     const lojaPerto = lojas.find(l => Math.hypot(l.entrada.x - jogador.position.x, l.entrada.z - jogador.position.z) < 4);
     if (interagir()) {} else if (lojaPerto && !carroAtual) entrarLoja(lojaPerto);
     else entrarOuSair();
@@ -1567,20 +1752,71 @@ function soltarJogador(c) {
   }
   return false;
 }
+const alturaPorta = { caminhao: 2, onibus: 1.7, van: 1.45, picape: 1.25 };
+function ladoDaPorta(c) {
+  const larg = c.tipo === 'moto' ? 1 : c.T.raio + 0.75, frente = c.tipo === 'caminhao' ? 2.2 : c.tipo === 'onibus' ? 2.8 : 0.1;
+  for (const l of [1, -1]) {
+    const x = c.position.x + Math.cos(c.ang) * l * larg + Math.sin(c.ang) * frente, z = c.position.z - Math.sin(c.ang) * l * larg + Math.cos(c.ang) * frente;
+    if (!colide(x, z, 0.35)) return { l, x, z, frente };
+  }
+  return null;
+}
+function animVeiculo(tipo, c, p) {
+  let porta = null;
+  if (!c.T.aberto) {
+    porta = new THREE.Group(); porta.position.set(p.l * (c.T.raio - 0.03), alturaPorta[c.tipo] || 0.95, p.frente + 0.65); c.add(porta);
+    caixa(0.09, 0.8, 1.3, c.pecas[0].peca.material, 0, 0, -0.65, porta); caixa(0.1, 0.4, 1, matVidro, 0, 0.58, -0.65, porta);
+  }
+  J.anim = { tipo, c, p, porta, t: 0, ini: [jogador.position.x, jogador.position.z] };
+}
+function atualizarAnim(dt) {
+  const A = J.anim, c = A.c, p = A.p, moto = !!c.T.aberto;
+  A.t += dt / (moto ? 0.9 : 1.35);
+  const k = Math.min(1, A.t), entrando = A.tipo === 'entrar', q = entrando ? k : 1 - k;
+  c.vx = c.vz = 0;
+  if (A.porta) A.porta.rotation.y = -p.l * 1.25 * Math.min(1, Math.min(k, 1 - k) * 4.5);
+  const virado = c.ang - p.l * Math.PI / 2;                 // de frente para o veículo
+  const anda = suave(q / 0.3), sobe = suave((q - 0.45) / 0.45);
+  const sx = A.ini[0] + (p.x - A.ini[0]) * (entrando ? anda : 1), sz = A.ini[1] + (p.z - A.ini[1]) * (entrando ? anda : 1);
+  const bx = entrando ? sx : p.x, bz = entrando ? sz : p.z;
+  jogador.visible = true; jogador.rotation.order = 'YXZ';
+  jogador.position.set(bx + (c.position.x - bx) * sobe, c.position.y + (moto ? Math.sin(sobe * Math.PI) * 0.55 + sobe * (c.T.aberto - 0.25) : -sobe * 0.35), bz + (c.position.z - bz) * sobe);
+  jogador.rotation.set(0, virado + Math.atan2(Math.sin(c.ang - virado), Math.cos(c.ang - virado)) * sobe, 0);
+  if (sobe > 0) {
+    sentar(jogador, c.tipo === 'moto');
+    if (moto) jogador.pernas[p.l > 0 ? 0 : 1][0].rotation.z = Math.sin(sobe * Math.PI) * -p.l * 1.3;
+    else { jogador.corpo.rotation.x = 0.55 * Math.sin(sobe * Math.PI); jogador.corpo.position.y = -0.25 * Math.sin(sobe * Math.PI); }
+  } else if (entrando && anda < 1) animar(jogador, A.t * 22, 0.55);
+  else { animar(jogador, 0, 0); jogador.bracos[0][0].rotation.x = -1.2; }          // puxa a porta
+  if (k < 1) return;
+  if (A.porta) c.remove(A.porta);
+  jogador.pernas.forEach(([a]) => a.rotation.z = 0);
+  J.anim = null;
+  if (entrando) { carroAtual = c; jogador.visible = moto; }
+  else { jogador.position.set(p.x, altura(p.x, p.z), p.z); jogador.rotation.set(0, c.ang, 0); fis.vx = fis.vy = fis.vz = 0; }
+}
 function entrarOuSair() {
-  if (J.morto || J.caido > 0) return;
-  if (carroAtual) { if (Math.hypot(carroAtual.vx, carroAtual.vz) < 8) soltarJogador(carroAtual); return; }
+  if (J.morto || J.caido > 0 || J.anim) return;
+  if (carroAtual) {
+    const c = carroAtual;
+    if (Math.hypot(c.vx, c.vz) >= 8) return;
+    const p = ladoDaPorta(c);
+    if (!p) { soltarJogador(c); return; }
+    carroAtual = null; animVeiculo('sair', c, p); return;
+  }
   const c = carroPerto();
   if (!c) return;
   const i = transito.indexOf(c);
   if (i >= 0) { transito.splice(i, 1); carros.push(c); }
-  abrirRoda(false);
-  carroAtual = c; jogador.visible = !!c.T.aberto; mirando = false;
+  abrirRoda(false); mirando = false; c.vx = c.vz = 0;
+  const p = ladoDaPorta(c);
+  if (p) animVeiculo('entrar', c, p); else { carroAtual = c; jogador.visible = !!c.T.aberto; }
 }
 
 // ===== VIDA =====
 function ferir(d) {
   if (J.morto || d <= 0 || J.esquiva > 0 || cena_) return;
+  if (J.anim) { J.anim.porta && J.anim.c.remove(J.anim.porta); J.anim = null; }
   const absorvido = Math.min(J.colete, d * 0.7);
   J.colete -= absorvido; J.hp -= d - absorvido; J.dor = 0.7; J.semDano = 0;
   if (J.hp <= 0) {
@@ -1651,7 +1887,7 @@ function alvoProximo(raio) {
   return melhor;
 }
 function golpear(chute) {
-  if (J.caido > 0 || J.morto || J.esquiva > 0) return;
+  if (J.anim || J.caido > 0 || J.morto || J.esquiva > 0) return;
   if (J.cd > 0) { J.fila = chute ? 2 : 1; return; }    // guarda o próximo golpe do combo
   const a = ARMAS[J.arma].melee ? ARMAS[J.arma] : ARMAS[0];
   J.combo = J.comboT > 0 ? (J.combo + 1) % 3 : 0; J.comboT = 1.1;
@@ -1702,7 +1938,7 @@ function paredeEm(x, y, z) {
 }
 function usarArma() {
   const a = ARMAS[J.arma];
-  if (carroAtual || J.morto || J.caido > 0 || rodaAberta || emInterior) return;
+  if (carroAtual || J.anim || J.morto || J.caido > 0 || rodaAberta || emInterior) return;
   if (a.melee) return golpear(false);
   if (J.cd > 0 || J.recarga) return;
   if (!a.mun) return recarregar();
@@ -1763,7 +1999,7 @@ function fisicaCarro(c, dt, acel, lado, freio, turbo) {
   let frente = c.vx * sx + c.vz * sz;
   let lat = c.vx * sz - c.vz * sx;
   const antes = frente;
-  const rural = c.position.x > BORDA && Math.abs(c.position.z) > 6 && Math.abs(c.position.x - XR) > 6 && Math.abs(c.position.x - XR2) > 6;
+  const rural = c.position.x > BORDA && Math.abs(c.position.z) > 6 && Math.abs(c.position.x - XR) > 6 && Math.abs(c.position.x - XR2) > 6 && Math.abs(c.position.x - XR3) > 6;
   if (c.noChao) {
     const motor = c.vida > 0 ? T.motor * (turbo ? 1.45 : 1) * (0.4 + 0.6 * c.vida / 100) : 0;
     const vmax = T.vmax * (turbo ? 1.15 : 1);
@@ -2146,7 +2382,8 @@ function atualizarCamera(dt) {
   alvoCam.copy(jogador.position).y += 2.2;
   const g = camGiro;
   if (!carroAtual && dentroDe() && !(mirando && !ARMAS[J.arma].melee)) { // dentro do esconderijo: câmera mais alta
-    camera.position.set(jogador.position.x - Math.sin(g) * 3.6, jogador.position.y + 7.4, jogador.position.z - Math.cos(g) * 3.6);
+    const q = dentroDe();
+    camera.position.set(limitar(jogador.position.x - Math.sin(g) * 3.6, q.pos[0] - 6.4, q.pos[0] + 6.4), jogador.position.y + 7.4, limitar(jogador.position.z - Math.cos(g) * 3.6, q.pos[1] - 5.6, q.pos[1] + 5.9));
     camera.lookAt(jogador.position.x, 1.4, jogador.position.z); ceu.position.copy(camera.position); return;
   }
   if ((mirando || J.apontando > 0) && !carroAtual && !J.morto && J.caido <= 0 && !ARMAS[J.arma].melee) {
@@ -2174,16 +2411,21 @@ function atualizarCamera(dt) {
 }
 
 // ===== MAPAS =====
-const HOSPITAL = [meio, meio + 4];
+const HOSPITAL = HOSP.porta;
 const ctx = el('mapa').getContext('2d'), gtx = el('grande').getContext('2d');
-const vista = { x: 0, z: 0, e: 1 };
+const vista = { x: 0, z: 0, e: 0.7 };
 function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
   const X = x => w / 2 + (x - cx) * e, Z = z => h / 2 + (z - cz) * e;
   const ret = (x, z, l, p, cor) => { ctx.fillStyle = cor; ctx.fillRect(X(x), Z(z), l * e, p * e); };
   ctx.fillStyle = '#1b4965'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#4f7d32'; ctx.beginPath();
+  for (let x = -BORDA - 10; x <= FIM - 30; x += 30) ctx.lineTo(X(x), Z(-norte(x)));
+  for (let z = -BORDA - 30; z <= BORDA + 30; z += 30) ctx.lineTo(X(leste(z)), Z(z));
+  for (let x = FIM - 30; x >= -BORDA - 10; x -= 30) ctx.lineTo(X(x), Z(sul(x)));
+  for (let z = BORDA + 30; z >= -BORDA - 30; z -= 30) ctx.lineTo(X(oeste(z)), Z(z));
+  ctx.fill();
   ret(-BORDA, -BORDA, BORDA * 2, BORDA * 2, '#3a3a40');
-  ret(BORDA, -BORDA, LARG_RURAL, BORDA * 2, '#4f7d32');
-  ret(BORDA, -5, LARG_RURAL, 10, '#a07c4f'); ret(XR - 5, -BORDA, 10, BORDA * 2, '#a07c4f'); ret(XR2 - 5, -BORDA, 10, BORDA * 2, '#a07c4f');
+  ret(BORDA, -5, LARG_RURAL - 30, 10, '#a07c4f'); for (const r of [XR, XR2, XR3]) ret(r - 5, -BORDA, 10, BORDA * 2, '#a07c4f');
   for (const [fx, fz] of fazendas) ret(fx - 13, fz + 15, 36, 30, '#8a6a3a');
   for (const s of solidos) if (s.x2 - s.x1 > 3 && Math.abs(X(s.x1) - w / 2) < w) ret(s.x1, s.z1, s.x2 - s.x1, s.z2 - s.z1, '#a5a29c');
   // lojas
@@ -2199,7 +2441,6 @@ function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
   }
   for (const i of itens) if (i.visto && !i.espera) ponto(i.g.position.x, i.g.position.z, '#3f6', 4);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
-  ctx.fillText('✚', X(HOSPITAL[0]), Z(HOSPITAL[1]));
   if (detalhe) {
     fazendas.forEach(([fx, fz], i) => ctx.fillText('Fazenda ' + (i + 1), X(fx + 8), Z(fz - 12)));
     ctx.fillText('CENTRO', X(0), Z(-30)); ctx.fillText('ZONA RURAL', X(BORDA + 480), Z(-BORDA + 25));
@@ -2212,10 +2453,11 @@ function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
   // inimigos, esconderijos e objetivo (ficam presos na borda do minimapa)
   for (const p of M.inimigos) if (p.hp > 0) ponto(p.position.x, p.position.z, '#f22', 3.5);
   const borda = (x, z) => detalhe ? [X(x), Z(z)] : [limitar(X(x), 10, w - 10), limitar(Z(z), 10, h - 10)];
-  const proxima = !M.ativa && MISSOES[M.n]?.dono;
-  for (const q of QGS) {
+  const proxima = !M.ativa && missaoAtual()?.dono;
+  for (const q of LOCAIS) {
+    if (!detalhe && (q === HOSP || q === DELEG) && Math.hypot(q.pos[0] - cx, q.pos[1] - cz) > 140) continue;
     const [px, py] = borda(...q.pos), destaque = q === proxima;
-    ctx.fillStyle = destaque ? '#ffcc00' : '#222'; ctx.beginPath(); ctx.arc(px, py, destaque ? 10 : 8, 0, 7); ctx.fill();
+    ctx.fillStyle = destaque ? '#ffcc00' : q === HOSP ? '#c62828' : q === DELEG ? '#1e55b3' : '#222'; ctx.beginPath(); ctx.arc(px, py, destaque ? 10 : 8, 0, 7); ctx.fill();
     ctx.fillStyle = destaque ? '#000' : '#fff'; ctx.font = 'bold 12px Arial'; ctx.fillText(q.letra, px, py + 4);
     if (detalhe) { ctx.fillStyle = '#fff'; ctx.fillText(q.nome, px, py + 22); }
   }
@@ -2229,7 +2471,7 @@ const desenharMapa = () => pintarMapa(ctx, 200, 150, jogador.position.x, jogador
 const desenharGrande = () => pintarMapa(gtx, 900, 480, vista.x, vista.z, vista.e, true);
 let arrasto = null;
 const gm = el('grande');
-gm.addEventListener('wheel', e => { e.preventDefault(); vista.e = limitar(vista.e * (e.deltaY > 0 ? 0.85 : 1.18), 0.5, 5); desenharGrande(); });
+gm.addEventListener('wheel', e => { e.preventDefault(); vista.e = limitar(vista.e * (e.deltaY > 0 ? 0.85 : 1.18), 0.3, 5); desenharGrande(); });
 gm.addEventListener('mousedown', e => arrasto = { x: e.clientX, y: e.clientY, andou: 0 });
 gm.addEventListener('mousemove', e => {
   if (!arrasto) return;
@@ -2283,6 +2525,8 @@ function passoJogo(dt) {
     jogador.rotation.x = v > 2 ? jogador.rotation.x + v * dt * 0.8 : -Math.PI / 2;
     animar(jogador, quadro * 0.3, 0.8, v > 2);
     if (J.caido <= 0) { jogador.rotation.x = 0; fis.vx = fis.vz = 0; }
+  } else if (J.anim) {
+    atualizarAnim(dt);
   } else if (carroAtual) {
     const c = carroAtual;
     fisicaCarro(c, dt, eixo('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'), eixo('KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'), teclas.Space, teclas.ShiftLeft || teclas.ShiftRight);
@@ -2341,7 +2585,8 @@ function passoJogo(dt) {
       if (i.arma === 'vida') { if (J.hp >= 100) continue; J.hp = 100; }
       else if (i.arma === 'colete') { if (J.colete >= 100) continue; J.colete = 100; }
       else { const a = ARMAS[i.arma], nova = !a.tem; a.tem = true; if (a.pente) a.res += a.pente * 4; if (nova) equipar(i.arma); }
-      i.espera = 60; i.g.visible = false;
+      if (i.crime) { adicionarProcurado(3); legenda(DELEG.quem, 'Larga essa arma! Todas as unidades!'); }
+      i.espera = typeof i.arma === 'number' ? 150 : 60; i.g.visible = false;
     }
   }
   if (destino && Math.hypot(destino.x - jogador.position.x, destino.z - jogador.position.z) < 6) destino = null;
@@ -2379,7 +2624,7 @@ render.setAnimationLoop(() => {
     el('zona').textContent = (jogador.position.x > BORDA ? 'Zona rural' : 'Porto Brasa') + ` · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     // o aviso é recalculado a cada quadro, então nunca fica preso
     const loja = !c && !emInterior && lojas.find(l => Math.hypot(l.entrada.x - jogador.position.x, l.entrada.z - jogador.position.z) < 4);
-    const falar = !c && QGS.find(q => dist(q.npc, jogador) < 5), v = !c && carroPerto();
+    const falar = !c && LOCAIS.find(q => dist(q.npc, jogador) < 5), v = !c && carroPerto();
     el('aviso').textContent = emInterior ? '' : falar ? 'E: falar com ' + falar.quem : loja ? 'E: entrar em ' + loja.def.nome
       : c ? (c.vida <= 0 ? 'Motor quebrado! Aperte R' : '') : v ? 'E: ' + v.T.nome : '';
     atualizarCamera(real);
