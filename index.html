@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini GTA 3D — Rua Livre</title>
+<title>Rua Livre — Sangue e Asfalto</title>
 <style>
   body { margin:0; overflow:hidden; font-family:Arial,sans-serif; background:#000; user-select:none; }
   canvas { display:block; }
@@ -83,20 +83,17 @@
   .load-fill { height:100%; width:0%; background:linear-gradient(90deg,#c62828,#ff5555); transition:width .3s; }
   .load-txt { margin-top:16px; font-size:16px; color:#aaa; }
 
-  #cutscene {
-    position:fixed; inset:0; display:none; background:#000; z-index:70; color:#fff;
-  }
-  #cutTexto {
-    position:absolute; bottom:80px; left:0; right:0; text-align:center;
-    font-size:26px; text-shadow:0 0 12px #000; padding:0 40px; line-height:1.5;
-    opacity:0; transition:opacity 1s;
-  }
-  #cutSkip {
-    position:absolute; top:20px; right:30px; font-size:14px; color:#888; cursor:pointer;
-  }
-
+  .faixa { position:fixed; left:0; right:0; height:0; background:#000; transition:height .5s; z-index:65; } #cima { top:0; } #baixo { bottom:0; }
+  body.cine .faixa { height:12vh; }
+  body.cine #radar, body.cine #info, body.cine #aviso, body.cine #missaoHUD, body.cine #dinheiroHUD, body.cine #procurado { visibility:hidden; }
+  #legenda { position:fixed; left:10vw; right:10vw; bottom:14vh; z-index:66; text-align:center; color:#fff; font-size:21px; text-shadow:0 0 5px #000,0 0 5px #000; pointer-events:none; }
+  #legenda b { color:#ffcc00; }
+  #cutSkip { position:fixed; right:20px; bottom:3vh; z-index:67; color:#bbb; display:none; cursor:pointer; } body.cine #cutSkip { display:block; }
+  #titulao { position:fixed; left:0; right:0; top:30%; z-index:68; text-align:center; font:bold 52px Impact,'Arial Black'; color:#ffcc00; text-shadow:3px 3px 0 #000; pointer-events:none; opacity:0; transition:opacity .4s; }
+  #titulao small { display:block; font-size:22px; color:#fff; }
+  #acerto { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); color:#f44; font-size:30px; opacity:0; pointer-events:none; }
   #missaoHUD {
-    position:fixed; top:80px; left:16px; max-width:320px; color:#fff;
+    position:fixed; top:52px; left:16px; max-width:320px; color:#fff;
     text-shadow:0 0 6px #000; font-size:15px; display:none; z-index:10;
   }
   #missaoHUD .titulo { font-size:18px; color:#ffcc00; margin-bottom:4px; }
@@ -143,10 +140,11 @@
 <!-- MENU PRINCIPAL -->
 <div id="menu">
   <div class="logo">RUA LIVRE</div>
-  <div class="subtitulo">MINI GTA 3D</div>
+  <div class="subtitulo">SANGUE E ASFALTO</div>
   <button class="menu-btn" id="btnNovo">NOVO JOGO</button>
+  <button class="menu-btn secundario" id="btnContinuar">CONTINUAR</button>
   <button class="menu-btn secundario" id="btnControles">CONTROLES</button>
-  <div class="creditos">v5.0 · Polícia · Lojas · Dia/Noite</div>
+  <div class="creditos">v6.0 · Missões com história · Esconderijos · Polícia · Lojas</div>
 </div>
 
 <!-- CRIAR PERSONAGEM -->
@@ -154,18 +152,9 @@
   <h2>Quem é você?</h2>
   <input id="nomeInput" type="text" maxlength="16" placeholder="Seu nome..." value="Juca">
   <div class="historias">
-    <div class="hist-card sel" data-hist="0">
-      <h3>O Ex-Presidiário</h3>
-      <p>Saiu da cadeia ontem. Tem uma dívida com o Don e só uma chance de recomeçar nas ruas.</p>
-    </div>
-    <div class="hist-card" data-hist="1">
-      <h3>O Entregador</h3>
-      <p>Trabalhava de moto entregando pizza. Um dia viu demais e agora está no meio de uma guerra de facções.</p>
-    </div>
-    <div class="hist-card" data-hist="2">
-      <h3>O Filho do Chefe</h3>
-      <p>Herdeiro de uma família poderosa que perdeu tudo. Quer o respeito de volta… ou vingança.</p>
-    </div>
+    <div class="hist-card sel" data-hist="0"><h3>Piloto de Fuga</h3><p>Ninguém dirige como você. Começa com R$ 800 a mais.</p></div>
+    <div class="hist-card" data-hist="1"><h3>Segurança de Banco</h3><p>Aprendeu a apanhar. Começa com colete à prova de balas.</p></div>
+    <div class="hist-card" data-hist="2"><h3>Ex-Soldado</h3><p>Nunca erra. Começa com uma pistola e munição.</p></div>
   </div>
   <button class="menu-btn" id="btnComecar">COMEÇAR</button>
 </div>
@@ -178,10 +167,8 @@
 </div>
 
 <!-- CUTSCENE -->
-<div id="cutscene">
-  <div id="cutSkip">PULAR INTRO [ESPAÇO]</div>
-  <div id="cutTexto"></div>
-</div>
+<div class="faixa" id="cima"></div><div class="faixa" id="baixo"></div>
+<div id="legenda"></div><div id="cutSkip">ENTER: avançar · X ou clique aqui: pular</div><div id="titulao"></div><div id="acerto">✕</div>
 
 <!-- JOGO -->
 <div id="radar"><canvas id="mapa" width="200" height="150"></canvas>
@@ -205,16 +192,15 @@
 </div>
 
 <div id="pausa"><h2>PAUSADO</h2><canvas id="grande" width="900" height="480"></canvas>
-  <div>Roda do mouse: zoom · Arraste: mover · Clique: marcar destino<br>🔴 você · 🔵 veículos · 🟡 moedas · 🟢 armas · ✚ hospital · 🟣 destino · 🚓 polícia</div>
+  <div>Roda do mouse: zoom · Arraste: mover · Clique: marcar destino<br><b style="color:#ffcc00">N S I Z</b> esconderijos · 🟡 objetivo · 🔴 inimigos · 🟠 lojas · 🟢 armas · ✚ hospital · 🟣 destino</div>
   <button id="voltar">Continuar</button></div>
-<div id="inicio"><h1>MINI GTA 3D — v5</h1>
-  <p><b>A pé:</b> WASD andar · Shift correr · Espaço pular · E entrar no veículo / loja<br>
-  <b>Combate:</b> botão esquerdo bater/atirar · botão direito mirar · F chute · R recarregar<br>
-  <b>Armas:</b> segure Q ou Tab para a roda · teclas 1 a 6<br>
-  <b>Veículo:</b> Shift turbo · Espaço freio de mão · R consertar · E sair<br>
-  <b>P</b> ou <b>Esc</b>: pausa com mapa<br>
-  <b>Polícia:</b> crimes aumentam o nível de procurado. Fuja ou elimine os policiais.<br>
-  <b>Lojas:</b> entre em estabelecimentos marcados e compre itens.</p>
+<div id="inicio"><h1>CONTROLES</h1>
+  <p><b>A pé:</b> WASD andar · Shift correr · Espaço pular · E falar / veículo / loja<br>
+  <b>Luta:</b> clique = combo · F chute · segure botão direito = guarda · guarda + Espaço = esquiva<br>
+  <b>Tiro:</b> botão direito mira · clique atira · R recarrega · Q/Tab roda de armas<br>
+  <b>Veículo:</b> Shift turbo · Espaço freio de mão · R conserta · E sair<br>
+  <b>Missões:</b> entre no esconderijo marcado no mapa e aperte E perto do personagem<br>
+  <b>P</b> ou <b>Esc</b>: pausa com mapa</p>
   <h2>Clique para voltar</h2></div>
 
 <script type="importmap">
@@ -242,17 +228,14 @@ const XR = BORDA + 260, XR2 = BORDA + 640;
 const sortear = (a, b) => a + Math.random() * (b - a);
 const escolher = l => l[Math.floor(Math.random() * l.length)];
 const limitar = THREE.MathUtils.clamp;
+const el = id => document.getElementById(id);
+let cena_ = false; // há uma cutscene em andamento
 const suave = t => { t = limitar(t, 0, 1); return t * t * (3 - 2 * t); };
 
 // ===== ESTADO =====
 let estado = 'menu';
 let nomeJogador = 'Juca';
 let historiaEscolhida = 0;
-const historias = [
-  { titulo:'O Ex-Presidiário', texto:'Você acabou de sair da cadeia. O Don te deu uma última chance… ou uma última sentença.' },
-  { titulo:'O Entregador', texto:'Você só queria entregar pizza. Agora sabe demais e as facções não vão deixar você quieto.' },
-  { titulo:'O Filho do Chefe', texto:'Sua família perdeu tudo. É hora de reconstruir o império… ou queimar a cidade tentando.' }
-];
 
 // Dinheiro
 let dinheiro = 500;
@@ -266,53 +249,11 @@ let ultimoCrime = 0;
 let hora = 10;              // 0 a 24
 const VELOCIDADE_TEMPO = 0.012; // quanto a hora avança por segundo real
 
-// ===== MISSÕES =====
-const missoes = [
-  {
-    id:0, titulo:'Primeiro Passo',
-    objetivos:[
-      { txt:'Pegue o carro esportivo vermelho na praça', feito:false, check:()=>carroAtual && carroAtual.tipo==='esportivo' },
-      { txt:'Dirija até a zona rural (leste)', feito:false, check:()=>jogador.position.x > BORDA + 30 }
-    ]
-  },
-  {
-    id:1, titulo:'Cobrança Leve',
-    objetivos:[
-      { txt:'Volte para a cidade', feito:false, check:()=>jogador.position.x < BORDA },
-      { txt:'Encontre e pegue 5 moedas', feito:false, check:()=>pegas >= 5 }
-    ]
-  },
-  {
-    id:2, titulo:'Problema no Trânsito',
-    objetivos:[
-      { txt:'Entre em qualquer veículo', feito:false, check:()=>!!carroAtual },
-      { txt:'Bata em 3 carros do trânsito', feito:false, check:()=>batidasMissao >= 3 }
-    ]
-  },
-  {
-    id:3, titulo:'Arma Escondida',
-    objetivos:[
-      { txt:'Encontre qualquer arma escondida no mapa', feito:false, check:()=>ARMAS.some((a,i)=>i>0 && a.tem) },
-      { txt:'Equipe uma arma de fogo', feito:false, check:()=>J.arma >= 2 }
-    ]
-  },
-  {
-    id:4, titulo:'Colecionador',
-    objetivos:[
-      { txt:'Pegue 15 moedas no total', feito:false, check:()=>pegas >= 15 },
-      { txt:'Visite uma fazenda (zona rural)', feito:false, check:()=>fazendas.some(([fx,fz])=>Math.hypot(jogador.position.x-fx,jogador.position.z-fz)<40) }
-    ]
-  }
-];
-let missaoAtual = 0;
-let batidasMissao = 0;
-let missaoAtiva = false;
-
 // ===== RELEVO =====
 function altura(x, z) {
   if (x <= BORDA) return 0;
   const h = Math.max(0, Math.sin(x * 0.035) * Math.cos(z * 0.04) * 7 + Math.sin(x * 0.011 + z * 0.017) * 6 + 2);
-  return h * suave((x - BORDA) / 50) * suave((Math.abs(z) - 8) / 30) * suave((Math.abs(x - XR) - 8) / 30) * suave((Math.abs(x - XR2) - 8) / 30);
+  return h * suave((x - BORDA) / 50) * suave((Math.abs(z) - 8) / 30) * suave((Math.abs(x - XR) - 8) / 30) * suave((Math.abs(x - XR2) - 8) / 30) * suave((Math.hypot(x - BORDA - 215, z + 40) - 14) / 20);
 }
 
 // ===== CENA =====
@@ -497,14 +438,17 @@ const matPoste = mat(0x2b2f33, { metalness: 0.6 }), matLuz = mat(0xfff2c0, { emi
 const matCalc = matTex(texCalcada), matPraca = matTex(texGrama.clone());
 matPraca.map.repeat.set(6, 6);
 
-// Postes com luzes dinâmicas
+// Postes: só 4 luzes reais, que seguem os postes mais próximos
 const postesLuz = [];
+const luzesRua = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffdd88, 0, 30, 1.6); cena.add(l); return l; });
+// quadras reservadas para esconderijos e lojas
+const RESERVADOS = new Set(['4,4', '7,5', '1,8', '2,3', '5,1', '8,6', '4,8']);
 for (let i = 0; i < QUADRAS; i++) for (let j = 0; j < QUADRAS; j++) {
   const cx = -C + i * TAMANHO + TAMANHO / 2, cz = -C + j * TAMANHO + TAMANHO / 2;
   const lado = TAMANHO - RUA;
   const praca = (i + j * 3) % 7 === 0;
   caixa(lado, 0.2, lado, matCalc, cx, 0, cz, cena, false);
-  if (praca) {
+  if (RESERVADOS.has(i + ',' + j)) {} else if (praca) {
     plano(lado - 4, lado - 4, matPraca, cx, 0.12, cz);
     for (let k = 0; k < 7; k++) arvore(cx + sortear(-11, 11), cz + sortear(-11, 11));
   } else {
@@ -515,11 +459,7 @@ for (let i = 0; i < QUADRAS; i++) for (let j = 0; j < QUADRAS; j++) {
   const px = cx - lado / 2 + 0.7, pz = cz - lado / 2 + 0.7;
   malha(geoPoste, matPoste, px, 3, pz);
   const luzMesh = caixa(0.8, 0.25, 0.8, matLuz, px, 6.1, pz, cena, false);
-  // PointLight no poste
-  const pl = new THREE.PointLight(0xffdd88, 0, 28, 2);
-  pl.position.set(px, 6.3, pz);
-  cena.add(pl);
-  postesLuz.push({ mesh: luzMesh, light: pl });
+  postesLuz.push({ mesh: luzMesh, x: px, z: pz });
   solido(px, pz, 0.4, 0.4);
 }
 
@@ -574,6 +514,7 @@ for (const [fx, fz] of fazendas) {
 }
 for (let n = 0; n < 750; n++) {
   const x = sortear(BORDA + 15, FIM - 5), z = sortear(-BORDA + 5, BORDA - 5);
+  if (Math.hypot(x - BORDA - 215, z + 40) < 22) continue;
   if (Math.abs(z) < 12 || Math.abs(x - XR) < 12 || Math.abs(x - XR2) < 12) continue;
   if (fazendas.some(([a, b]) => x > a - 15 && x < a + 40 && z > b - 15 && z < b + 52)) continue;
   arvore(x, z);
@@ -594,7 +535,7 @@ const LOJAS_DEF = [
     { nome:'Lanche (+30 vida)', preco:25, acao:()=>{ J.hp = Math.min(100, J.hp + 30); } },
     { nome:'Energético (+15 vida)', preco:15, acao:()=>{ J.hp = Math.min(100, J.hp + 15); } }
   ]},
-  { nome:'Oficina', tipo:'oficina', cor:0x444444, itens:[
+  { nome:'Mecânica', tipo:'oficina', cor:0x444444, itens:[
     { nome:'Reparar veículo atual', preco:100, acao:()=>{ if(carroAtual) consertar(carroAtual); } },
     { nome:'Kit de reparo portátil', preco:180, acao:()=>{ /* placeholder */ } }
   ]}
@@ -616,14 +557,12 @@ function criarLoja(x, z, def) {
   lojas.push({ def, x, z, entrada, interior: false });
 }
 // posicionar lojas na cidade
-criarLoja(-C + TAMANHO * 2 + 8, -C + TAMANHO * 3 + 8, LOJAS_DEF[0]); // armas
-criarLoja(-C + TAMANHO * 5 + 8, -C + TAMANHO * 1 + 8, LOJAS_DEF[1]); // 24/7
-criarLoja(-C + TAMANHO * 8 + 8, -C + TAMANHO * 6 + 8, LOJAS_DEF[2]); // oficina
-criarLoja(-C + TAMANHO * 4 + 8, -C + TAMANHO * 8 + 8, LOJAS_DEF[1]); // outro 24/7
+const centro = (i, j) => [-C + i * TAMANHO + TAMANHO / 2, -C + j * TAMANHO + TAMANHO / 2];
+[[2, 3, 0], [5, 1, 1], [8, 6, 2], [4, 8, 1]].forEach(([i, j, d]) => criarLoja(...centro(i, j), LOJAS_DEF[d]));
 
 // Interior genérico (uma sala simples)
 let emInterior = false;
-let lojaAtual = null;
+let lojaAtual = null, escondidos = [];
 const interiorGroup = new THREE.Group();
 cena.add(interiorGroup);
 interiorGroup.visible = false;
@@ -668,7 +607,8 @@ function entrarLoja(loja) {
   montarInterior(loja.def);
   interiorGroup.visible = true;
   // esconde mundo
-  for (const c of cena.children) if (c !== interiorGroup && c !== camera && c !== sol && c !== hemi && c !== ambNoite && c !== ceu) c.visible = false;
+  escondidos = cena.children.filter(c => c.visible && c !== interiorGroup && c !== camera && c !== sol && c !== hemi && c !== ambNoite && c !== ceu);
+  for (const c of escondidos) c.visible = false;
   jogador.position.set(0, 0, 5);
   jogador.rotation.y = Math.PI;
   // mostra UI
@@ -683,7 +623,7 @@ function sairLoja() {
   if (!emInterior) return;
   emInterior = false;
   interiorGroup.visible = false;
-  for (const c of cena.children) c.visible = true;
+  for (const c of escondidos) c.visible = true;
   const ent = lojaAtual.entrada;
   jogador.position.set(ent.x, 0, ent.z + 2);
   el('lojaUI').style.display = 'none';
@@ -699,11 +639,33 @@ el('lojaItens').onclick = e => {
     dinheiro -= it.preco;
     it.acao();
     el('dinheiroVal').textContent = dinheiro;
-    el('aviso').textContent = `Comprou: ${it.nome}`;
+    legenda('', 'Comprou: ' + it.nome, 2);
   } else {
-    el('aviso').textContent = 'Dinheiro insuficiente!';
+    legenda('', 'Dinheiro insuficiente!', 2);
   }
 };
+
+// ===== ESCONDERIJOS =====
+const QGS = [
+  { letra: 'N', nome: 'Oficina da Nena', pos: centro(4, 4), cor: 0xb5651d, quem: 'Nena', roupa: '#e65100', cabelo: 0x222222, tipo: 'mulher' },
+  { letra: 'S', nome: 'Bar do Sombra', pos: centro(7, 5), cor: 0x4a235a, quem: 'Sombra', roupa: '#4a148c', cabelo: 0x111111, tipo: 'homem' },
+  { letra: 'I', nome: 'Galpão da Iara', pos: centro(1, 8), cor: 0x2e5e5a, quem: 'Iara', roupa: '#00695c', cabelo: 0x8a2f12, tipo: 'mulher' },
+  { letra: 'Z', nome: 'Rancho do Seu Zé', pos: [BORDA + 215, -40], cor: 0x7a5230, quem: 'Seu Zé', roupa: '#5d4037', cabelo: 0xdddddd, tipo: 'idoso' }
+];
+for (const q of QGS) {
+  const [x, z] = q.pos, m = mat(q.cor, { map: texTijolo });
+  const parede = (dx, dz, l, p) => { caixa(l, 4.4, p, m, x + dx, 2.2, z + dz); solido(x + dx, z + dz, l, p, 4.4); };
+  parede(0, -6, 14, 0.6); parede(-7, 0, 0.6, 12); parede(7, 0, 0.6, 12);
+  parede(-4.6, 6, 4.8, 0.6); parede(4.6, 6, 4.8, 0.6);              // porta no meio
+  caixa(13.4, 0.12, 11.4, matTex(texMadeira), x, 0.12, z, cena, false);
+  caixa(5, 1.1, 1.2, matTex(texMadeira), x, 0.65, z - 2.6); solido(x, z - 2.6, 5, 1.2, 1.2);
+  for (const dx of [-5.4, 5.4]) { caixa(1.6, 1.6, 1.6, matTex(texMadeira), x + dx, 0.9, z - 4.4); solido(x + dx, z - 4.4, 1.6, 1.6, 1.8); }
+  caixa(9, 1.3, 0.3, mat(0x111111, { emissive: q.cor, emissiveIntensity: 0.9 }), x, 5.2, z + 6.1);
+  q.teto = caixa(14.6, 0.4, 12.6, matTelhado, x, 4.6, z);
+  q.teto.userData.teto = true;
+  q.porta = [x, z + 10];
+}
+const dentroDe = () => QGS.find(q => Math.abs(jogador.position.x - q.pos[0]) < 7 && Math.abs(jogador.position.z - q.pos[1]) < 6.3);
 
 // ===== PERSONAGEM =====
 const texJeans = textura(128, (g, t) => ruido(g, t, '#34548a', ['#2b4775', '#4667a0', '#5a79ad'], 2500, 2), 2, 2);
@@ -780,7 +742,7 @@ function animar(p, fase, f, noAr) {
     a.rotation.z = (i ? 1 : -1) * (noAr ? 0.6 : 0.07);
     b.rotation.x = -0.2 - f * 0.8;
   });
-  p.corpo.rotation.x = f * 0.14 + (p.curva || 0);
+  p.corpo.rotation.x = f * 0.14 + (p.curva || 0); p.corpo.rotation.y = Math.sin(fase) * f * 0.12;
   p.corpo.position.y = Math.abs(Math.cos(fase)) * f * 0.07;
 }
 function animarCombate(p, tipo, progresso) {
@@ -971,9 +933,6 @@ function impacto(c, wx, wz, forca) {
     if (forca > (c.tipo === 'moto' ? 11 : c.T.aberto ? 9 : 23)) ejetar(c, forca);
     else if (forca > 12) ferir((forca - 12) * 0.8);
   }
-  if (missaoAtiva && missaoAtual === 2 && transito.includes(c)) batidasMissao++;
-  // crime: bater em viatura
-  if (c.policial && forca > 10) adicionarProcurado(1);
 }
 
 const carros = [criarCarro(0xd32f2f, meio + 3.2, meio + 6, 0, 'esportivo'), criarCarro(0x111111, meio - 3.5, meio + 9, 0, 'moto')];
@@ -1177,14 +1136,13 @@ for (let i = 0; i < NUM_MOEDAS; i++) {
   moedas.push(malha(geoMoeda, matMoeda, x, altura(x, z) + 1.2, z));
 }
 let pegas = 0;
-const el = id => document.getElementById(id);
 el('total').textContent = NUM_MOEDAS;
 
 // ===== CONTROLES =====
 const teclas = {};
 let carroAtual = null, camGiro = Math.PI, camAlt = 0.25, ultimoMouse = 0;
 const eixo = (a, b, c, d) => (teclas[a] || teclas[b] ? 1 : 0) - (teclas[c] || teclas[d] ? 1 : 0);
-const J = { hp: 100, colete: 0, arma: 0, cd: 0, recarga: 0, golpe: 0, chute: false, lado: 0, caido: 0, morto: 0, dor: 0, semDano: 0 };
+const J = { combo: 0, comboT: 0, dur: 0.3, acertou: true, fila: 0, alvo: null, giro: 0, esquiva: 0, apontando: 0, hp: 100, colete: 0, arma: 0, cd: 0, recarga: 0, golpe: 0, chute: false, lado: 0, caido: 0, morto: 0, dor: 0, semDano: 0 };
 let mirando = false, atirando = false, pausado = false, rodaAberta = false, rodaSel = 0, rx = 0, ry = 0, destino = null;
 
 const ARMAS = [
@@ -1277,126 +1235,264 @@ document.querySelectorAll('.hist-card').forEach(card => {
   };
 });
 el('btnComecar').onclick = () => {
-  nomeJogador = el('nomeInput').value.trim() || 'Juca';
+  nomeJogador = el('nomeInput').value.trim().replace(/[<>&]/g, '') || 'Juca';
   el('criar').style.display = 'none';
-  el('loading').style.display = 'flex';
-  estado = 'loading';
-  iniciarLoading();
+  M.n = 0; dinheiro = 500;
+  if (historiaEscolhida === 0) dinheiro += 800;
+  if (historiaEscolhida === 1) J.colete = 100;
+  if (historiaEscolhida === 2) { darArma(2, 48); }
+  carregar(intro);
 };
-function iniciarLoading() {
+const lerSave = () => { try { return JSON.parse(localStorage.getItem('rualivre6')); } catch (e) { return null; } };
+const salvar = () => { try { localStorage.setItem('rualivre6', JSON.stringify({ n: M.n, dinheiro, nome: nomeJogador, armas: ARMAS.map(a => [a.tem ? 1 : 0, a.res + a.mun]) })); } catch (e) {} };
+el('btnContinuar').style.display = lerSave() ? 'block' : 'none';
+el('btnContinuar').onclick = () => {
+  const sv = lerSave(); if (!sv) return;
+  M.n = sv.n; dinheiro = sv.dinheiro; nomeJogador = sv.nome;
+  sv.armas.forEach(([t, q], i) => { if (t) { ARMAS[i].tem = true; ARMAS[i].res = q; ARMAS[i].mun = 0; } });
+  el('menu').style.display = 'none';
+  carregar(() => { entrarNoJogo(); banner('BEM-VINDO DE VOLTA', nomeJogador); });
+};
+function carregar(depois) {
+  el('loading').style.display = 'flex'; estado = 'loading';
   let p = 0;
-  const textos = ['Carregando cidade...', 'Gerando prédios...', 'Colocando carros...', 'Preparando pedestres...', 'Acendendo as luzes...', 'Finalizando...'];
-  const interval = setInterval(() => {
-    p += sortear(8, 16);
-    if (p >= 100) {
-      p = 100;
-      clearInterval(interval);
-      setTimeout(() => {
-        el('loading').style.display = 'none';
-        iniciarCutscene();
-      }, 400);
-    }
+  const textos = ['Carregando cidade...', 'Abrindo os esconderijos...', 'Estacionando os carros...', 'Chamando os capangas...', 'Finalizando...'];
+  const intervalo = setInterval(() => {
+    p = Math.min(100, p + sortear(6, 13));
     el('loadFill').style.width = p + '%';
-    el('loadTxt').textContent = textos[Math.min(5, Math.floor(p / 18))];
-  }, 160);
+    el('loadTxt').textContent = textos[Math.min(4, Math.floor(p / 21))];
+    if (p >= 100) { clearInterval(intervalo); setTimeout(() => { el('loading').style.display = 'none'; depois(); }, 350); }
+  }, 150);
 }
-
-// ===== CUTSCENE =====
-const cutFrases = [];
-function iniciarCutscene() {
-  estado = 'cutscene';
-  el('cutscene').style.display = 'block';
-  const h = historias[historiaEscolhida];
-  cutFrases.length = 0;
-  cutFrases.push(
-    `Esta é a história de ${nomeJogador}.`,
-    h.texto,
-    'A cidade nunca dorme. E ela não perdoa os fracos.',
-    'Moedas estão espalhadas pelas ruas e fazendas.',
-    'Armas escondidas e lojas esperam quem tiver coragem.',
-    'A polícia está sempre de olho. Não chame atenção.',
-    'Bem-vindo a Rua Livre.'
-  );
-  let idx = 0;
-  const txt = el('cutTexto');
-  function proxima() {
-    if (idx >= cutFrases.length) { terminarCutscene(); return; }
-    txt.style.opacity = 0;
-    setTimeout(() => {
-      txt.textContent = cutFrases[idx++];
-      txt.style.opacity = 1;
-      setTimeout(proxima, 3000);
-    }, 700);
-  }
-  proxima();
-  let t = 0;
-  const cutCam = () => {
-    if (estado !== 'cutscene') return;
-    t += 0.008;
-    camera.position.set(Math.sin(t) * 180, 40 + Math.sin(t * 0.7) * 15, Math.cos(t) * 180);
-    camera.lookAt(0, 10, 0);
-    render.render(cena, camera);
-    requestAnimationFrame(cutCam);
-  };
-  cutCam();
-}
-function terminarCutscene() {
-  el('cutscene').style.display = 'none';
+function entrarNoJogo() {
   estado = 'jogando';
-  el('radar').style.display = 'block';
-  el('info').style.display = 'block';
-  el('missaoHUD').style.display = 'block';
-  el('dinheiroHUD').style.display = 'block';
+  el('radar').style.display = el('info').style.display = el('dinheiroHUD').style.display = 'block';
+  el('dinheiroVal').textContent = dinheiro;
   travar();
-  iniciarMissao(0);
 }
-el('cutSkip').onclick = terminarCutscene;
-addEventListener('keydown', e => {
-  if (estado === 'cutscene' && e.code === 'Space') terminarCutscene();
-});
 
-// ===== MISSÕES =====
-function iniciarMissao(id) {
-  missaoAtual = id;
-  missaoAtiva = true;
-  batidasMissao = 0;
-  const m = missoes[id];
-  m.objetivos.forEach(o => o.feito = false);
-  atualizarHUDMissao();
+// ===== CUTSCENES =====
+function cutscene(planos, depois) {
+  cena_ = true; estado = 'cutscene';
+  C_.planos = planos; C_.i = 0; C_.t = 0; C_.depois = depois;
+  document.body.classList.add('cine'); atirando = mirando = false; abrirRoda(false);
+  for (const k in teclas) teclas[k] = false;
 }
-function atualizarHUDMissao() {
-  if (!missaoAtiva || missaoAtual >= missoes.length) {
-    el('missaoHUD').style.display = 'none';
-    return;
+const C_ = {};
+function fimCena() {
+  if (!cena_) return;
+  cena_ = false; falaT = 0; el('legenda').innerHTML = '';
+  document.body.classList.remove('cine'); entrarNoJogo(); C_.depois?.();
+}
+function avancarCena() { C_.i++; C_.t = 0; if (C_.i >= C_.planos.length) fimCena(); }
+function rodarCena(dt) {
+  const [de, ate, alvo, quem, fala] = C_.planos[C_.i];
+  const dur = 2.5 + fala.length * 0.055;
+  C_.t += dt;
+  const k = suave(C_.t / dur);
+  camera.position.set(de[0] + (ate[0] - de[0]) * k, de[1] + (ate[1] - de[1]) * k, de[2] + (ate[2] - de[2]) * k);
+  camera.lookAt(alvo[0], alvo[1], alvo[2]);
+  camera.fov += (55 - camera.fov) * 0.1; camera.updateProjectionMatrix();
+  ceu.position.copy(camera.position);
+  el('legenda').innerHTML = (quem ? '<b>' + quem + ':</b> ' : '') + fala.slice(0, Math.floor(C_.t * 40));
+  if (C_.t > dur) avancarCena();
+}
+el('cutSkip').onclick = fimCena;
+addEventListener('keydown', e => {
+  if (!cena_ || e.repeat) return;
+  if (e.code === 'Enter' || e.code === 'Space') avancarCena(); else if (e.code === 'KeyX') fimCena();
+});
+const perto = (x, z, quem, fala, lado = 1) => [[x + 6 * lado, altura(x, z) + 5, z + 8], [x + 3 * lado, altura(x, z) + 3, z + 5], [x, altura(x, z) + 1.8, z], quem, fala];
+function banner(t, sub) { el('titulao').innerHTML = t + '<small>' + sub + '</small>'; el('titulao').style.opacity = 1; M.banner = 3.5; }
+
+// ===== HISTÓRIA E MISSÕES =====
+const M = { n: 0, ativa: false, etapa: 0, t: 0, inimigos: [], veiculos: [], banner: 0, obj: '', alvo: null, usou: false };
+function npc(x, z, camisa, cabelo, tipo = 'homem') {
+  const p = criarPessoa(matTex(texCamisa(camisa)), mat(0x222226), peles[2], cabelo);
+  variar(p, tipo, cabelo, 0x4e342e);
+  p.position.set(x, altura(x, z), z);
+  Object.assign(p, { vel: 1.5, rota: [[x, z]], alvo: 0, fase: 0, caido: 0, vx: 0, vy: 0, vz: 0, hp: 100, medo: 0, raiva: 0, soco: 0 });
+  pedestres.push(p);
+  return p;
+}
+// os personagens da história ficam dentro dos esconderijos
+for (const q of QGS) { q.npc = npc(q.pos[0], q.pos[1] - 4.2, q.roupa, q.cabelo, q.tipo); q.npc.amigo = true; }
+function inimigo(x, z, armado, hp = 85) {
+  const p = npc(x, z, '#161616', 0x111111);
+  Object.assign(p, { capanga: true, armado, hp, vel: 3 });
+  if (armado) caixa(0.1, 0.45, 0.13, matPneu, 0, -0.55, 0, p.bracos[0][1]);
+  M.inimigos.push(p);
+  return p;
+}
+function veiculoMissao(cor, x, z, ang, tipo, estacionado = true) {
+  const c = criarCarro(cor, x, z, ang, tipo);
+  todosCarros.push(c); if (estacionado) carros.push(c); M.veiculos.push(c);
+  return c;
+}
+function tirarPessoa(p) { cena.remove(p); const i = pedestres.indexOf(p); if (i >= 0) pedestres.splice(i, 1); }
+function limparMissao() {
+  M.inimigos.forEach(tirarPessoa); M.inimigos = [];
+  if (M.refem) { tirarPessoa(M.refem); M.refem = null; }
+  for (const c of M.veiculos) {
+    if (c === carroAtual) continue;
+    cena.remove(c);
+    for (const l of [todosCarros, carros]) { const i = l.indexOf(c); if (i >= 0) l.splice(i, 1); }
   }
-  const m = missoes[missaoAtual];
-  el('missTitulo').textContent = m.titulo;
-  el('missObjs').innerHTML = m.objetivos.map(o =>
-    `<div class="obj${o.feito ? ' feito' : ''}">${o.feito ? '✓' : '○'} ${o.txt}</div>`
-  ).join('');
+  M.veiculos = [];
 }
-function checarMissoes() {
-  if (!missaoAtiva || missaoAtual >= missoes.length) return;
-  const m = missoes[missaoAtual];
-  let mudou = false;
-  m.objetivos.forEach(o => {
-    if (!o.feito && o.check()) { o.feito = true; mudou = true; }
-  });
-  if (mudou) atualizarHUDMissao();
-  if (m.objetivos.every(o => o.feito)) {
-    el('missaoCompleta').style.display = 'block';
-    setTimeout(() => el('missaoCompleta').style.display = 'none', 2000);
-    missaoAtiva = false;
-    dinheiro += 150;
-    el('dinheiroVal').textContent = dinheiro;
-    setTimeout(() => {
-      if (missaoAtual + 1 < missoes.length) iniciarMissao(missaoAtual + 1);
-      else {
-        el('missaoHUD').style.display = 'none';
-        el('aviso').textContent = 'Todas as missões iniciais concluídas! Explore livremente.';
+function darArma(i, mun) { const a = ARMAS[i]; a.tem = true; if (a.pente) a.res += mun; equipar(i); }
+const vivos = () => M.inimigos.filter(p => p.hp > 0);
+const chegou = (p, r = 7) => Math.hypot(jogador.position.x - p[0], jogador.position.z - p[1]) < r;
+const pos2 = o => [o.position.x, o.position.z];
+function explodir(c) {
+  c.explodiu = true; c.vida = 0; c.vy = 8; c.noChao = false;
+  amassar(c, c.position.x + 0.5, c.position.z + 0.5, 28);
+  for (const { peca } of c.pecas) peca.material = matPneu;
+  for (let i = 0; i < 25; i++) soltarFumaca(c.position.x + sortear(-2, 2), c.position.y + sortear(0.5, 3), c.position.z + sortear(-2, 2));
+  som(70, 0.8, 0.4, 'sawtooth'); tremor = 0.8;
+  const d = dist(c, jogador); if (d < 8 && c !== carroAtual) ferir((8 - d) * 8);
+}
+const P = (i, j) => [-C + i * TAMANHO, -C + j * TAMANHO];   // cruzamentos
+const [NENA, SOMBRA, IARA, ZE] = QGS;
+
+function intro() {
+  jogador.position.set(meio, 0, meio + 4); camGiro = Math.PI;
+  cutscene([
+    [[-320, 130, 280], [-150, 85, 170], [0, 10, 0], '', 'PORTO BRASA. Aqui a polícia, os bancos e o porto obedecem a um homem só: o Coronel Vargas.'],
+    [[40, 45, 70], [10, 25, 35], [-40, 5, -40], '', 'Há um ano, quatro pessoas tentaram roubar o cofre dele. Alguém vendeu o plano. Só uma foi presa: ' + nomeJogador + '.'],
+    perto(meio, meio + 4, nomeJogador, 'Um ano numa cela pensando em quem me entregou. Hoje eu saí.'),
+    perto(NENA.pos[0], NENA.pos[1] + 9, 'Nena (telefone)', 'Eu sei que você tá solto. Vem na minha oficina. Procura o N no mapa e entra. Temos contas a acertar.')
+  ], () => banner('SANGUE E ASFALTO', 'Vá até a Oficina da Nena (N)'));
+}
+
+const MISSOES = [
+  { nome: 'Ferro Novo', dono: NENA, premio: 500,
+    falas: ['Olha quem voltou. Sem carro bom a gente não faz nada contra o Vargas.', 'O sobrinho dele tem um esportivo amarelo, vigiado por dois capangas. Rouba e traz inteiro pra minha porta.'],
+    iniciar() { const [x, z] = P(7, 2); M.carro = veiculoMissao(0xffc400, x + 3, z + 6, 0, 'esportivo'); inimigo(x + 5, z + 3, false); inimigo(x - 2, z + 9, false); },
+    passo() {
+      const c = M.carro;
+      if (c.vida <= 0) return 'O carro foi destruído';
+      if (carroAtual !== c) { M.obj = 'Roube o esportivo amarelo'; M.alvo = pos2(c); vivos().forEach(p => { if (dist(p, jogador) < 14) p.raiva = 20; }); }
+      else { M.obj = 'Leve o carro até a porta da Oficina'; M.alvo = NENA.porta; if (chegou(NENA.porta, 9) && Math.hypot(c.vx, c.vz) < 6) { soltarJogador(c); return 'ok'; } }
+    } },
+  { nome: 'Recado em Chamas', dono: NENA, premio: 900,
+    falas: ['O Vargas lava dinheiro com três vans de entrega. Sem van, sem dinheiro.', 'Pega essa pistola. Quero as três queimando.'],
+    iniciar() {
+      darArma(2, 120);
+      for (const [i, j] of [[2, 6], [3, 9], [6, 8]]) { const [x, z] = P(i, j); veiculoMissao(0x7f0000, x + 4, z + 14, 0, 'van'); inimigo(x - 3, z + 14, true, 60); }
+    },
+    passo() {
+      for (const c of M.veiculos) if (c.vida <= 8 && !c.explodiu) explodir(c);
+      const r = M.veiculos.filter(c => !c.explodiu);
+      M.obj = 'Destrua as vans (tiros ou batidas): ' + r.length + ' restantes'; M.alvo = r[0] ? pos2(r[0]) : null;
+      if (!r.length) return 'ok';
+    } },
+  { nome: 'Lista Negra', dono: SOMBRA, premio: 1300,
+    falas: ['A Nena disse que você quer o nome do traidor. Informação custa serviço.', 'A gangue da Rua Sete cobra pro Vargas e matou meu primo. Limpa o ponto deles. Leva essa metralhadora.'],
+    iniciar() { darArma(3, 180); J.colete = 100; const [x, z] = P(9, 2); for (const [dx, dz, a, hp] of [[0, 0, true, 150], [4, 3, true, 70], [-4, 2, false, 90], [3, -5, true, 70], [-3, -6, false, 90], [0, 9, true, 70]]) inimigo(x + dx, z + dz, a, hp); },
+    passo() { const v = vivos(); M.obj = 'Elimine a gangue da Rua Sete: ' + v.length + ' restantes'; M.alvo = v[0] ? pos2(v[0]) : P(9, 2); if (!v.length) return 'ok'; } },
+  { nome: 'Carona Forçada', dono: SOMBRA, premio: 1800,
+    falas: ['O Doutor Pacheco é o contador do Coronel. Ele sabe quem te vendeu.', 'Quero ele VIVO. Derruba na mão, joga num carro e entrega no Galpão da Iara.'],
+    iniciar() {
+      const [x, z] = P(3, 6); const d = M.refem = npc(x, z, '#eeeeee', 0x777777); d.alvo_missao = true; d.vel = 2.2; d.rota = [[x, z - 5], [x, z + 5]];
+      inimigo(x + 3, z + 2, false, 90); inimigo(x - 3, z - 2, true, 70);
+    },
+    passo() {
+      const d = M.refem;
+      if (M.etapa === 0) {
+        if (d.hp <= 0) return 'Você matou o contador';
+        if (d.hp < 50 && !d.rendido) { d.rendido = true; d.caido = 25; d.vx = d.vz = 0; d.vy = 2; }
+        if (d.caido > 0) {
+          d.caido = Math.max(d.caido, 3); M.obj = 'Chegue perto do Pacheco e aperte E para capturar';
+          if (M.usou && !carroAtual && dist(d, jogador) < 3) { M.etapa = 1; d.sumido = true; d.visible = false; legenda('Pacheco', 'Não! Eu pago o dobro! Me solta!'); }
+        } else M.obj = 'Derrube o Pacheco com socos (não use arma!)';
+        M.alvo = pos2(d);
+      } else {
+        M.obj = carroAtual ? 'Leve o refém até o Galpão da Iara (I)' : 'Entre em um veículo com o refém'; M.alvo = IARA.porta;
+        if (carroAtual && chegou(IARA.porta, 10)) return 'ok';
       }
-    }, 2200);
+    } },
+  { nome: 'Carga Quente', dono: IARA, premio: 2600,
+    falas: ['O Pacheco abriu o bico: a prova contra o Coronel viaja num caminhão guardado na Fazenda 1.', 'Rouba o caminhão e traz pra cá. A polícia é dele, então se prepara. Toma a espingarda.'],
+    iniciar() { darArma(4, 48); J.colete = 100; const [fx, fz] = fazendas[0]; M.carro = veiculoMissao(0x37474f, fx - 14, fz + 14, 0, 'caminhao'); for (const [dx, dz, a] of [[-8, 14, true], [-18, 22, true], [-22, 8, false], [4, 12, true]]) inimigo(fx + dx, fz + dz, a, 75); },
+    passo() {
+      const c = M.carro;
+      if (c.vida <= 0) return 'A carga foi destruída';
+      if (carroAtual !== c) { M.obj = 'Roube o caminhão na Fazenda 1'; M.alvo = pos2(c); }
+      else {
+        if (M.etapa === 0) { M.etapa = 1; adicionarProcurado(2); legenda('Iara (rádio)', 'Acionaram a polícia! Não para!'); }
+        M.obj = 'Leve o caminhão até o Galpão'; M.alvo = IARA.porta;
+        if (chegou(IARA.porta, 12)) { soltarJogador(c); procurado = 0; atualizarProcuradoHUD(); return 'ok'; }
+      }
+    } },
+  { nome: 'O Coronel', dono: ZE, premio: 10000,
+    falas: ['Fui eu que ensinei os quatro a abrir cofre. Os papéis do caminhão mostram: quem te vendeu foi o próprio Vargas, ele armou o roubo pra receber o seguro.', 'Agora ele tá fugindo num carro preto no centro. Leva meu fuzil e termina isso.'],
+    iniciar() {
+      darArma(5, 210); J.hp = J.colete = 100; const [x, z] = P(7, 7);
+      const c = M.carro = veiculoMissao(0x050505, x + 3, z, 0, 'sedan', false); c.bloqueado = true; c.rota = [P(7, 9), P(9, 9), P(9, 3), P(5, 3), P(5, 9), P(7, 7)]; c.alvo = 0;
+    },
+    passo(dt) {
+      const c = M.carro;
+      if (M.etapa === 0) {
+        M.alvo = pos2(c); M.obj = 'Destrua o carro do Coronel: ' + Math.max(0, Math.ceil(c.vida - 35)) + '%';
+        const [tx, tz] = c.rota[c.alvo], dx = tx - c.position.x, dz = tz - c.position.z, d = Math.hypot(dx, dz);
+        if (d < 2) c.alvo = (c.alvo + 1) % c.rota.length;
+        const v = dist(c, jogador) < 90 ? 13 : 4;
+        c.ang = Math.atan2(dx, dz); c.vx = dx / (d || 1) * v; c.vz = dz / (d || 1) * v;
+        c.position.x += c.vx * dt; c.position.z += c.vz * dt; inclinar(c);
+        for (const r of c.rodas) r.giro.rotation.x += v / r.r * dt;
+        if (c.vida <= 35) {
+          M.etapa = 1; c.vx = c.vz = 0; c.bloqueado = false; carros.push(c);
+          const [x, z] = pos2(c);
+          const chefe = inimigo(x + 3, z, true, 240); chefe.scale.set(1.3, 1.15, 1.3); inimigo(x - 3, z + 1, true, 80); inimigo(x, z + 5, false, 90); inimigo(x, z - 5, true, 80);
+          cutscene([perto(x + 3, z, 'Coronel Vargas', 'Um ano na cadeia não te ensinou nada, ' + nomeJogador + '? Nesta cidade, quem manda sou eu!')]);
+        }
+      } else {
+        const v = vivos(); M.obj = 'Acabe com o Coronel e os guardas: ' + v.length; M.alvo = v[0] ? pos2(v[0]) : null;
+        if (!v.length) return 'ok';
+      }
+    } }
+];
+function interagir() {
+  if (carroAtual || J.morto || J.caido > 0) return false;
+  const q = QGS.find(q => dist(q.npc, jogador) < 5);
+  if (!q) return false;
+  const m = MISSOES[M.n];
+  if (M.ativa) legenda(q.quem, 'Termina o serviço primeiro.');
+  else if (!m) legenda(q.quem, 'A cidade é sua agora.');
+  else if (m.dono !== q) legenda(q.quem, 'Nada pra você agora. Fala com ' + m.dono.quem + '.');
+  else {
+    const [x, z] = pos2(q.npc);
+    const plano = (fala, l) => [[x + 3.5 * l, 5.5, z + 5.5], [x + 1.8 * l, 3.6, z + 4], [x, 1.9, z], q.quem, fala];
+    limparMissao(); q.teto.visible = false;
+    cutscene(m.falas.map((f, i) => plano(f, i % 2 ? -1 : 1)), () => { M.ativa = true; M.etapa = 0; M.alvo = null; M.obj = ''; m.iniciar(); banner(m.nome, 'Missão ' + (M.n + 1) + ' de ' + MISSOES.length); });
   }
+  return true;
+}
+function fimMissao(res) {
+  M.ativa = false; M.alvo = null;
+  if (res !== 'ok') { limparMissao(); banner('MISSÃO FALHOU', res + ' · volte ao esconderijo'); return; }
+  const m = MISSOES[M.n]; M.n++; dinheiro += m.premio; el('dinheiroVal').textContent = dinheiro;
+  banner('MISSÃO CUMPRIDA', '+ R$ ' + m.premio); som(520, 0.5, 0.15, 'triangle'); salvar();
+  if (M.n === MISSOES.length) {
+    const [x, z] = pos2(jogador); procurado = 0; atualizarProcuradoHUD();
+    cutscene([perto(x, z, nomeJogador, 'Acabou, Vargas. A cidade não te deve mais nada.'), perto(x, z, 'Nena (telefone)', 'Os papéis tão em todos os jornais. Mas tinha um nome a mais naquela lista...', -1), [[x - 40, 25, z + 60], [x - 120, 110, z + 180], [x, 5, z], '', 'FIM DO CAPÍTULO 1. Porto Brasa agora é sua.']], () => banner('FIM DO CAPÍTULO 1', 'Obrigado por jogar!'));
+  }
+}
+function atualizarMissoes(dt) {
+  if (M.banner > 0) M.banner -= dt;
+  el('titulao').style.opacity = M.banner > 0 ? 1 : 0;
+  const m = MISSOES[M.n], q = dentroDe();
+  for (const g of QGS) g.teto.visible = g !== q;
+  if (M.ativa) {
+    if (J.morto) fimMissao('Você caiu');
+    else { const r = m.passo(dt); if (r) fimMissao(r); }
+  } else if (m) { M.alvo = m.dono.pos; M.obj = (q === m.dono ? 'Fale com ' + m.dono.quem + ' (E)' : 'Vá até ' + m.dono.nome + ' (' + m.dono.letra + ') e entre'); }
+  else { M.alvo = null; M.obj = ''; }
+  M.usou = false;
+  el('missaoHUD').style.display = M.obj ? 'block' : 'none';
+  el('missTitulo').textContent = M.ativa ? m.nome : m ? 'Próxima: ' + m.nome : '';
+  el('missObjs').textContent = M.obj;
 }
 
 // ===== CONTROLES JOGO =====
@@ -1412,12 +1508,14 @@ addEventListener('keydown', e => {
   teclas[e.code] = true;
   if (e.code === 'KeyE') {
     // tenta loja primeiro
+    M.usou = true;
     const lojaPerto = lojas.find(l => Math.hypot(l.entrada.x - jogador.position.x, l.entrada.z - jogador.position.z) < 4);
-    if (lojaPerto && !carroAtual) entrarLoja(lojaPerto);
+    if (interagir()) {} else if (lojaPerto && !carroAtual) entrarLoja(lojaPerto);
     else entrarOuSair();
   }
   if (e.code === 'KeyR') carroAtual ? consertar(carroAtual) : recarregar();
   if (e.code === 'KeyF' && !carroAtual) golpear(true);
+  if (e.code === 'Space' && mirando && !carroAtual && ARMAS[J.arma].melee) esquivar();
   if ((e.code === 'KeyQ' || e.code === 'Tab') && !carroAtual) abrirRoda(true);
   if (e.code.startsWith('Digit')) { const i = +e.code[5] - 1; if (ARMAS[i]) equipar(i); }
 });
@@ -1456,7 +1554,7 @@ addEventListener('mousemove', e => {
 });
 
 const dist = (a, b) => Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
-const carroPerto = () => todosCarros.find(c => dist(c, jogador) < c.T.meio + 2.8);
+const carroPerto = () => todosCarros.find(c => !c.bloqueado && dist(c, jogador) < c.T.meio + 2.8);
 
 function soltarJogador(c) {
   for (const [g, d] of [[Math.PI / 2, 2.4], [-Math.PI / 2, 2.4], [Math.PI, c.T.meio + 2.2], [0, c.T.meio + 2.2]]) {
@@ -1482,7 +1580,7 @@ function entrarOuSair() {
 
 // ===== VIDA =====
 function ferir(d) {
-  if (J.morto || d <= 0) return;
+  if (J.morto || d <= 0 || J.esquiva > 0 || cena_) return;
   const absorvido = Math.min(J.colete, d * 0.7);
   J.colete -= absorvido; J.hp -= d - absorvido; J.dor = 0.7; J.semDano = 0;
   if (J.hp <= 0) {
@@ -1515,49 +1613,88 @@ function efeito(x, y, z, fx, fy, fz) {
   const m = malha(geoLinha, matLinha, (x + fx) / 2, (y + fy) / 2, (z + fz) / 2, cena, false);
   m.scale.z = Math.hypot(fx - x, fy - y, fz - z); m.lookAt(fx, fy, fz); m.t = 0.06; efeitos.push(m);
 }
-function machucar(p, dano, dx, dz, derruba) {
-  p.hp -= dano;
-  p.medo = 8;
-  if (p.bravo && p.hp > 0) { p.raiva = 15; p.medo = 0; }
-  if (p.hp <= 0 || derruba) {
-    p.caido = p.hp <= 0 ? 15 : 2.5;
-    p.vx = dx * 6; p.vz = dz * 6; p.vy = 4;
-    if (p.hp <= 0 && !p.animal) adicionarProcurado(1); // matar pedestre
-  } else {
-    p.vx = p.vz = 0;
-    if (!colide(p.position.x + dx * 0.5, p.position.z + dz * 0.5, 0.4)) {
-      p.position.x += dx * 0.5; p.position.z += dz * 0.5;
-    }
-    p.hitAnim = 0.4;
-  }
+// sons simples gerados por código
+let audio = null;
+function som(freq, dur, vol = 0.15, tipo = 'square') {
+  try {
+    audio ??= new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = tipo; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(30, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
 }
-const assustar = () => { for (const p of pedestres) if (dist(p, jogador) < 45 && !p.raiva) p.medo = 7; };
-function golpear(chute) {
-  if (J.cd > 0 || J.caido > 0 || J.morto) return;
-  const a = ARMAS[J.arma].melee ? ARMAS[J.arma] : ARMAS[0];
-  J.cd = chute ? 0.65 : a.cd;
-  J.golpe = chute ? 0.45 : 0.35;
-  J.chute = chute;
-  J.lado = a.modelo ? 0 : 1 - J.lado;
-  jogador.rotation.y = camGiro;
+let tremor = 0, congela = 0, marca = 0, falaT = 0;
+function legenda(quem, texto, t = 3.5) { el('legenda').innerHTML = (quem ? '<b>' + quem + ':</b> ' : '') + texto; falaT = t; }
+
+function machucar(p, dano, dx, dz, derruba) {
+  p.hp -= dano; p.medo = 8; p.dor = 0.35; p.prep = 0; p.pausa = 0; marca = 0.15;
+  if (p.capanga || (p.bravo && p.hp > 40)) { p.raiva = 20; p.medo = 0; }
+  if (p.hp <= 0 && !p.animal && !p.capanga && !p.alvo_missao) adicionarProcurado(1);
+  if (p.hp <= 0 || derruba) {
+    p.caido = p.hp <= 0 ? (p.capanga ? 9999 : 18) : 2.2;
+    p.vx = dx * 5; p.vz = dz * 5; p.vy = 3.5;
+  } else { p.empx = dx * 5; p.empz = dz * 5; }
+}
+const assustar = () => { for (const p of pedestres) if (!p.capanga && dist(p, jogador) < 45 && !p.raiva) p.medo = 7; };
+function alvoProximo(raio) {
+  let melhor = null, nota = 1e9;
   const sx = Math.sin(camGiro), sz = Math.cos(camGiro);
   for (const p of pedestres) {
+    if (p.caido > 0 || p.amigo) continue;
     const dx = p.position.x - jogador.position.x, dz = p.position.z - jogador.position.z, d = Math.hypot(dx, dz);
-    if (p.caido <= 0 && d < (chute ? 2.4 : a.alcance) && (dx * sx + dz * sz) / (d || 1) > 0.45) {
-      machucar(p, chute ? 28 : a.dano, sx, sz, chute || a.dano > 30);
-    }
+    const frente = (dx * sx + dz * sz) / (d || 1);
+    if (d > raio || (frente < 0 && d > 2)) continue;
+    const n = d - frente * 1.5 - (p.raiva > 0 ? 1.5 : 0);
+    if (n < nota) { nota = n; melhor = p; }
+  }
+  return melhor;
+}
+function golpear(chute) {
+  if (J.caido > 0 || J.morto || J.esquiva > 0) return;
+  if (J.cd > 0) { J.fila = chute ? 2 : 1; return; }    // guarda o próximo golpe do combo
+  const a = ARMAS[J.arma].melee ? ARMAS[J.arma] : ARMAS[0];
+  J.combo = J.comboT > 0 ? (J.combo + 1) % 3 : 0; J.comboT = 1.1;
+  J.chute = chute; J.dur = chute ? 0.5 : J.combo === 2 ? 0.46 : 0.32;
+  J.golpe = J.dur; J.cd = a.modelo ? a.cd : J.dur * 0.9; J.acertou = false; J.alvo = alvoProximo(4);
+  J.giro = J.alvo ? Math.atan2(J.alvo.position.x - jogador.position.x, J.alvo.position.z - jogador.position.z) : camGiro;
+  som(180, 0.08, 0.05, 'sine');
+}
+function atualizarGolpe(dt) {
+  J.comboT -= dt; J.esquiva = Math.max(0, J.esquiva - dt); J.apontando = Math.max(0, J.apontando - dt);
+  if (J.fila && J.cd <= 0) { const f = J.fila; J.fila = 0; golpear(f === 2); }
+  if (J.golpe <= 0 || carroAtual || J.caido > 0 || J.morto) return;
+  jogador.rotation.y = J.giro;
+  const sx = Math.sin(J.giro), sz = Math.cos(J.giro), k = 1 - J.golpe / J.dur;
+  if (J.alvo && k < 0.45 && dist(J.alvo, jogador) > 1.25) { // avança até o alvo
+    const x = jogador.position.x + sx * 11 * dt, z = jogador.position.z + sz * 11 * dt;
+    if (!colide(x, z, 0.5)) { jogador.position.x = x; jogador.position.z = z; }
+  }
+  if (J.acertou || k < 0.45) return;
+  J.acertou = true;       // o dano acontece no momento do impacto
+  const a = ARMAS[J.arma].melee ? ARMAS[J.arma] : ARMAS[0], forte = J.chute || J.combo === 2;
+  for (const p of pedestres) {
+    const dx = p.position.x - jogador.position.x, dz = p.position.z - jogador.position.z, d = Math.hypot(dx, dz);
+    if (p.caido > 0 || p.amigo || d > a.alcance + 0.4 || (dx * sx + dz * sz) / (d || 1) < 0.4) continue;
+    machucar(p, a.dano * (forte ? 1.7 : 1), sx, sz, forte);
+    congela = forte ? 0.09 : 0.05; tremor = forte ? 0.35 : 0.15; som(forte ? 110 : 160, 0.14, 0.3);
+    efeito(p.position.x, p.position.y + 1.7, p.position.z, p.position.x + sortear(-0.6, 0.6), p.position.y + sortear(1.3, 2.4), p.position.z + sortear(-0.6, 0.6));
+    break;
   }
   for (const c of todosCarros) {
     const x = jogador.position.x + sx * 1.8, z = jogador.position.z + sz * 1.8;
-    if (a.modelo && Math.hypot(c.position.x - x, c.position.z - z) < 2) {
-      c.vida = Math.max(0, c.vida - 5); amassar(c, x, z, 8);
-      if (c.policial) adicionarProcurado(1);
-    }
+    if (a.modelo && Math.hypot(c.position.x - x, c.position.z - z) < 2.4) { c.vida = Math.max(0, c.vida - 6); amassar(c, x, z, 8); if (c.policial) adicionarProcurado(1); }
   }
+}
+function esquivar() {
+  if (J.esquiva > 0 || !fis.noChao) return;
+  const f = eixo('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') || -1, l = eixo('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft');
+  const g = camGiro + Math.atan2(-l, l && !eixo('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') ? 0 : f);
+  J.esquiva = 0.4; J.golpe = 0; fis.vx = Math.sin(g) * 17; fis.vz = Math.cos(g) * 17;
 }
 function recarregar() {
   const a = ARMAS[J.arma];
-  if (a.pente && !J.recarga && a.mun < a.pente && a.res > 0) J.recarga = 1.3;
+  if (a.pente && !J.recarga && a.mun < a.pente && a.res > 0) { J.recarga = 1.3; som(500, 0.1, 0.06); }
 }
 function paredeEm(x, y, z) {
   if (y < altura(x, z)) return true;
@@ -1570,37 +1707,40 @@ function usarArma() {
   if (J.cd > 0 || J.recarga) return;
   if (!a.mun) return recarregar();
   a.mun--; J.cd = a.cd;
-  // crime: atirar
-  if (procurado < 2) adicionarProcurado(1);
-  else adicionarProcurado(0); // só reseta o timer
-  tempoProcurado = 0;
+  if (!mirando && !J.apontando) camAlt = Math.min(camAlt, 0.06);
+  J.apontando = 1.3;
   jogador.rotation.y = camGiro;
-  const o = mirando ? camera.position : { x: jogador.position.x, y: jogador.position.y + 1.7, z: jogador.position.z };
-  const inicio = mirando ? 3 : 0.8;
+  // ajuda de mira: puxa para o alvo que está quase no centro
+  atualizarCamera(0.016);
+  for (const p of pedestres) {
+    if (p.caido > 0 || p.amigo) continue;
+    const dx = p.position.x - camera.position.x, dz = p.position.z - camera.position.z, d = Math.hypot(dx, dz);
+    const dif = Math.atan2(Math.sin(Math.atan2(dx, dz) - camGiro), Math.cos(Math.atan2(dx, dz) - camGiro));
+    if (d < 45 && Math.abs(dif) < 0.07) { camGiro += dif; camAlt = Math.atan2(camera.position.y - p.position.y - (p.animal ? 0.8 : 1.5), d); atualizarCamera(0.016); break; }
+  }
+  const o = camera.position;
   const bx = jogador.position.x + Math.sin(camGiro) * 0.9 - Math.cos(camGiro) * 0.45, by = jogador.position.y + 1.65, bz = jogador.position.z + Math.cos(camGiro) * 0.9 + Math.sin(camGiro) * 0.45;
   for (let n = 0; n < a.tiros; n++) {
-    const esp = a.esp * (mirando ? 1 : 2.5);
-    const g = camGiro + sortear(-esp, esp), v = (mirando ? camAlt : 0) + sortear(-esp, esp);
+    const esp = a.esp * (mirando ? 0.7 : 1.5);
+    const g = camGiro + sortear(-esp, esp), v = camAlt + sortear(-esp, esp);
     const dx = Math.sin(g) * Math.cos(v), dy = -Math.sin(v), dz = Math.cos(g) * Math.cos(v);
-    const perto = pedestres.filter(p => p.visible && dist(p, jogador) < 120);
+    const perto = pedestres.filter(p => !p.amigo && dist(p, jogador) < 120);
     let x, y, z;
-    for (let t = inicio; t < 110; t += 0.35) {
+    for (let t = 3; t < 110; t += 0.3) {
       x = o.x + dx * t; y = o.y + dy * t; z = o.z + dz * t;
       if (paredeEm(x, y, z)) break;
-      const p = perto.find(p => p.caido <= 0 && Math.hypot(p.position.x - x, p.position.z - z) < (p.animal ? 0.75 : 0.5) && y > p.position.y && y < p.position.y + (p.animal ? 1.9 : 2.5));
+      const p = perto.find(p => p.caido <= 0 && Math.hypot(p.position.x - x, p.position.z - z) < (p.animal ? 0.8 : 0.6) && y > p.position.y && y < p.position.y + (p.animal ? 1.9 : 2.6));
       if (p) { machucar(p, y > p.position.y + 2 && !p.animal ? a.dano * 2.5 : a.dano, dx, dz); break; }
       const c = todosCarros.find(c => c !== carroAtual && Math.hypot(c.position.x - x, c.position.z - z) < 1.4 && y > c.position.y + 0.3 && y < c.position.y + 2);
-      if (c) {
-        c.vida = Math.max(0, c.vida - a.dano * 0.25);
-        c.vx += dx * 0.3 / c.T.massa; c.vz += dz * 0.3 / c.T.massa;
-        soltarFumaca(x, y, z);
-        if (c.policial) adicionarProcurado(2);
-        break;
-      }
+      if (c) { c.vida = Math.max(0, c.vida - a.dano * 0.25); c.vx += dx * 0.3 / c.T.massa; c.vz += dz * 0.3 / c.T.massa; soltarFumaca(x, y, z); marca = 0.1; if (c.policial) adicionarProcurado(2); break; }
     }
     efeito(bx, by, bz, x, y, z);
   }
-  camAlt -= a.esp * 0.6 + 0.008;
+  efeito(bx, by, bz, bx + Math.sin(camGiro) * 0.7, by + 0.25, bz + Math.cos(camGiro) * 0.7);
+  som(J.arma === 4 ? 140 : 320, J.arma === 4 ? 0.3 : 0.13, 0.22, 'sawtooth');
+  camAlt -= a.esp * 0.4 + 0.006; tremor = Math.max(tremor, 0.1);
+  if (!M.ativa && procurado < 2 && pedestres.some(p => !p.animal && !p.capanga && !p.amigo && dist(p, jogador) < 25)) adicionarProcurado(1);
+  tempoProcurado = 0;
   assustar();
 }
 
@@ -1700,6 +1840,7 @@ function batidasEntreCarros() {
     }
     const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
     if (rel <= 0) continue;
+    for (const [eu, outro] of [[a, b], [b, a]]) if (rel > 10 && eu === carroAtual && outro.policial && Math.hypot(eu.vx, eu.vz) > Math.hypot(outro.vx, outro.vz)) adicionarProcurado(1);
     const imp = rel * 1.3 / (a.T.massa + b.T.massa), wx = a.position.x + dx / 2, wz = a.position.z + dz / 2;
     impacto(a, wx, wz, rel * 2 * b.T.massa / (a.T.massa + b.T.massa));
     impacto(b, wx, wz, rel * 2 * a.T.massa / (a.T.massa + b.T.massa));
@@ -1726,14 +1867,14 @@ function andar(dt) {
   const correndo = (teclas.ShiftLeft || teclas.ShiftRight) && !mirando;
   let ax = Math.sin(camGiro) * f - Math.cos(camGiro) * l, az = Math.cos(camGiro) * f + Math.sin(camGiro) * l;
   const n = Math.hypot(ax, az) || 1, v = f || l ? (correndo ? 12 : mirando ? 3.5 : 6) : 0;
-  const k = Math.min(1, (fis.noChao ? 10 : 2) * dt);
+  const k = Math.min(1, (J.esquiva ? 0.8 : J.golpe > 0 ? 14 : fis.noChao ? 10 : 2) * dt);
   fis.vx += (ax / n * v - fis.vx) * k;
   fis.vz += (az / n * v - fis.vz) * k;
   const livre = (x, z) => !colide(x, z, 0.5) && !todosCarros.some(c => Math.hypot(c.position.x - x, c.position.z - z) < 1.9 && jogador.position.y < c.position.y + 1.8 && dist(c, jogador) < 3);
   const nx = jogador.position.x + fis.vx * dt, nz = jogador.position.z + fis.vz * dt;
   if (livre(nx, jogador.position.z)) jogador.position.x = nx; else fis.vx = 0;
   if (livre(jogador.position.x, nz)) jogador.position.z = nz; else fis.vz = 0;
-  if (teclas.Space && fis.noChao) { fis.vy = 9; fis.noChao = false; }
+  if (teclas.Space && fis.noChao && !J.esquiva && !(mirando && ARMAS[J.arma].melee)) { fis.vy = 9; fis.noChao = false; }
   fis.vy -= GRAVIDADE * dt;
   jogador.position.y += fis.vy * dt;
   const h = altura(jogador.position.x, jogador.position.z);
@@ -1746,16 +1887,34 @@ function andar(dt) {
   const rapidez = Math.hypot(fis.vx, fis.vz);
   fis.passo += dt * rapidez * 1.35;
   animar(jogador, fis.passo, Math.min(1, rapidez / 11), !fis.noChao);
-  const a = ARMAS[J.arma], [bd, be] = jogador.bracos;
-  if (mirando) jogador.rotation.y = camGiro;
+  const a = ARMAS[J.arma], [bd, be] = jogador.bracos, corpo = jogador.corpo;
+  const apontar = mirando || J.apontando > 0;
+  if (apontar && !a.melee) jogador.rotation.y = camGiro;
+  if (rapidez < 0.4 && fis.noChao) { corpo.position.y = Math.sin(quadro * 0.045) * 0.012; bd[0].rotation.x = Math.sin(quadro * 0.045) * 0.04; } // respiração
   if (!a.melee) {
-    bd[0].rotation.x = mirando || J.cd > 0 ? -Math.PI / 2 + camAlt : -0.35; bd[1].rotation.x = mirando || J.cd > 0 ? 0 : -0.5;
-    if (mirando && J.arma > 2) { be[0].rotation.x = -1.3 + camAlt; be[0].rotation.z = -0.5; }
-  } else if (mirando) animarCombate(jogador, 'defesa', 1);
-  if (J.golpe > 0) {
-    const progresso = 1 - J.golpe / (J.chute ? 0.45 : 0.35);
-    animarCombate(jogador, J.chute ? 'chute' : 'soco', progresso);
+    bd[0].rotation.x = apontar ? -Math.PI / 2 + camAlt : -0.35; bd[1].rotation.x = apontar ? 0 : -0.5;
+    if (apontar && J.arma > 2) { be[0].rotation.x = -1.3 + camAlt; be[0].rotation.z = -0.5; be[1].rotation.x = -0.4; }
+    if (J.recarga) { be[0].rotation.x = -1; be[1].rotation.x = -1.4 + Math.sin(J.recarga * 14) * 0.3; }
+  } else if (mirando) { // guarda
+    jogador.bracos.forEach(([x, y], i) => { x.rotation.x = -0.95; x.rotation.z = (i ? -1 : 1) * 0.15; y.rotation.x = -1.95; });
+    corpo.rotation.x = 0.18;
   }
+  if (J.golpe > 0) {
+    const k = 1 - J.golpe / J.dur, golpe = k < 0.3 ? -0.35 * (k / 0.3) : k < 0.55 ? -0.35 + 1.35 * ((k - 0.3) / 0.25) : 1 - (k - 0.55) / 0.45;
+    if (J.chute) {
+      const [coxa, canela] = jogador.pernas[0];
+      coxa.rotation.x = -1.7 * Math.max(0, golpe) + 0.3; canela.rotation.x = k < 0.35 ? 1.6 : 0.1;
+      corpo.rotation.x = -0.3 * Math.max(0, golpe); be[0].rotation.z = 0.8;
+    } else if (a.modelo && a.melee) {
+      bd[0].rotation.x = k < 0.35 ? -2.8 : -2.8 + 2.6 * Math.min(1, (k - 0.35) / 0.25); bd[1].rotation.x = -0.3; corpo.rotation.y = 0.6 - k * 1.4;
+    } else {
+      const i = J.combo % 2, b = jogador.bracos[i], gancho = J.combo === 2;
+      jogador.bracos[1 - i][0].rotation.x = -0.8; jogador.bracos[1 - i][1].rotation.x = -1.9;
+      b[0].rotation.x = -0.8 - (gancho ? 1.5 : 0.85) * golpe; b[1].rotation.x = gancho ? -1.2 : -1.9 + 1.85 * Math.max(0, golpe);
+      corpo.rotation.y = (i ? -1 : 1) * 0.55 * golpe; corpo.rotation.x = 0.2;
+    }
+  }
+  if (J.esquiva > 0) { corpo.rotation.x = 0.7; jogador.pernas.forEach(([x, y]) => { x.rotation.x = -0.8; y.rotation.x = 1.4; }); }
 }
 
 function atualizarTransito(dt) {
@@ -1806,55 +1965,110 @@ function mover(p, dx, dz, v, dt) {
   p.position.y = Math.max(altura(p.position.x, p.position.z), p.position.y - 8 * dt);
   p.rotation.y = Math.atan2(dx, dz);
 }
+const FALAS = ['E aí, beleza?', 'Que calor é esse...', 'Olha por onde anda!', 'O Coronel manda até na polícia, sabia?', 'Hoje o ônibus atrasou de novo.', 'Bonita a camisa!'];
+function atacar(p, perto, dt) { // golpe com preparo, dá tempo de defender
+  p.soco = (p.soco || 0) - dt;
+  if (p.prep > 0) {
+    p.prep -= dt;
+    if (p.prep <= 0) {
+      p.golpeando = 0.25;
+      if (perto < 1.9) {
+        if (mirando && ARMAS[J.arma].melee) { som(420, 0.08, 0.15); p.soco = 0.5; p.dor = 0.4; legenda('', 'Defendeu!', 0.8); }
+        else { ferir(p.capanga ? 11 : 8); if (!J.esquiva) { tremor = 0.25; som(130, 0.15, 0.25); } }
+      }
+    }
+  } else if (perto < 1.7 && p.soco <= 0) { p.prep = 0.45; p.soco = sortear(1.1, 1.9); }
+}
+function atirarEm(p, perto, dt) {
+  p.soco = (p.soco || 1) - dt;
+  if (p.soco > 0 || perto > 32) return;
+  p.soco = sortear(1.1, 2.2);
+  const y = p.position.y + 1.7;
+  for (let k = 0.1; k < 0.95; k += 0.05) if (paredeEm(p.position.x + (jogador.position.x - p.position.x) * k, y, p.position.z + (jogador.position.z - p.position.z) * k)) return;
+  const acertou = Math.random() < (Math.hypot(fis.vx, fis.vz) > 7 || carroAtual ? 0.2 : 0.5), erro = acertou ? 0 : 1.3;
+  efeito(p.position.x, y, p.position.z, jogador.position.x + sortear(-erro, erro), jogador.position.y + 1.4, jogador.position.z + sortear(-erro, erro));
+  som(260, 0.12, 0.1, 'sawtooth'); p.golpeando = 0.3;
+  if (acertou) ferir(carroAtual ? 3 : 6);
+}
 function atualizarPedestres(dt) {
+  const foco = cena_ ? camera.position : jogador.position;
   for (const p of pedestres) {
     const perto = dist(p, jogador);
-    p.visible = perto < 130 && !emInterior;
+    p.visible = !p.sumido && !emInterior && Math.hypot(p.position.x - foco.x, p.position.z - foco.z) < 130;
+    if (p.sumido) continue;
+    p.dor = Math.max(0, (p.dor || 0) - dt); p.golpeando = Math.max(0, (p.golpeando || 0) - dt);
+    if (p.empx) { mover(p, p.empx, p.empz, Math.hypot(p.empx, p.empz), dt); p.empx *= 0.85; p.empz *= 0.85; if (Math.abs(p.empx) + Math.abs(p.empz) < 0.5) p.empx = p.empz = 0; }
     if (p.caido > 0) {
       const v = voar(p, dt, 0.25);
       p.caido -= dt;
-      if (p.animal) p.rotation.z = Math.PI / 2; else p.rotation.x = v > 2 ? p.rotation.x + v * dt : -Math.PI / 2;
+      const deitar = p.caido < 0.6 && p.hp > 0 ? p.caido / 0.6 : 1;     // levanta devagar
+      if (p.animal) p.rotation.z = Math.PI / 2 * deitar; else p.rotation.x = v > 2 ? p.rotation.x + v * dt : p.rotation.x + (-Math.PI / 2 * deitar - p.rotation.x) * Math.min(1, 10 * dt);
       if (p.caido <= 0) { p.rotation.x = p.rotation.z = 0; p.vx = p.vy = p.vz = 0; if (p.hp <= 0) { p.hp = 100; p.medo = p.raiva = 0; p.position.set(p.rota[0][0], altura(...p.rota[0]), p.rota[0][1]); } }
+    } else if (p.amigo) {
+      p.rotation.y = Math.atan2(jogador.position.x - p.position.x, jogador.position.z - p.position.z);
+      animar(p, 0, 0); p.bracos[0][0].rotation.x = Math.sin(quadro * 0.05) * 0.25 - 0.3;
     } else {
-      if (p.hitAnim > 0) {
-        p.hitAnim -= dt;
-        const k = Math.sin((1 - p.hitAnim / 0.4) * Math.PI);
-        if (!p.animal) {
-          p.corpo.rotation.x = -k * 0.3;
-          p.bracos[0][0].rotation.x = -0.8 - k * 0.5;
-        }
-      }
-      let v = p.vel, dx = 0, dz = 0;
-      if (p.raiva > 0 && !carroAtual && !J.morto && perto < 35) {
-        p.raiva -= dt; p.soco -= dt;
+      const ferido = p.hp < 45;
+      if (!p.capanga && p.hp > 0 && p.hp < 100) p.hp += dt * 1.5;
+      let v = p.vel * (ferido ? 0.55 : 1), dx = 0, dz = 0;
+      if (p.dor > 0) v = 0;
+      else if (p.raiva > 0 && !J.morto && !cena_ && perto < 45) {
+        if (!p.capanga) p.raiva -= dt;
         dx = jogador.position.x - p.position.x; dz = jogador.position.z - p.position.z;
-        v = perto > 1.4 ? 4.5 : 0;
-        if (perto < 1.7 && p.soco <= 0) { p.soco = 1.1; ferir(mirando && ARMAS[J.arma].melee ? 2 : 9); }
+        v = perto > (p.armado ? 16 : 1.45) ? (ferido ? 2.8 : 4.8) : 0;
         if (v) mover(p, dx, dz, v, dt); else p.rotation.y = Math.atan2(dx, dz);
-      } else if (p.medo > 0) {
-        p.medo -= dt; v = p.vel * 2.8;
+        if (p.armado) atirarEm(p, perto, dt); else if (!carroAtual) atacar(p, perto, dt);
+      } else if (p.capanga) { v = 0; if (perto < (p.armado ? 30 : 18) && !cena_) p.raiva = 20; }
+      else if (p.medo > 0) {
+        p.medo -= dt; v = p.vel * (ferido ? 1.4 : 3);
         mover(p, p.position.x - jogador.position.x, p.position.z - jogador.position.z, v, dt);
-      } else if (perto < 160) {
+      } else if (p.pausa > 0) {
+        p.pausa -= dt; v = 0;
+        if (perto < 5) p.rotation.y = Math.atan2(jogador.position.x - p.position.x, jogador.position.z - p.position.z);
+      } else if (perto < 160 || cena_) {
         let [tx, tz] = p.rota[p.alvo];
         dx = tx - p.position.x; dz = tz - p.position.z;
         if (Math.hypot(dx, dz) < 0.4) {
           if (p.animal) p.rota = [[p.casa[0] + sortear(-9, 9), p.casa[1] + sortear(-9, 9)]];
           else p.alvo = (p.alvo + 1) % 4;
         } else mover(p, dx, dz, v, dt);
+        if (Math.random() < dt * 0.06) { p.pausa = sortear(2, 6); p.acao = Math.floor(sortear(0, 4)); }
+        if (!p.animal && perto < 2.5 && !falaT && !carroAtual && Math.random() < dt * 0.5) { legenda('Pedestre', escolher(FALAS), 2.5); p.pausa = 2.5; p.acao = 1; }
       }
-      p.fase += dt * v * 2.5;
-      if (p.visible && !(p.hitAnim > 0)) {
+      p.fase += dt * v * (ferido ? 3.2 : 2.5);
+      if (p.visible) {
         if (p.animal) p.patas.forEach((q, i) => q.rotation.x = v ? Math.sin(p.fase + (i === 1 || i === 2 ? Math.PI : 0)) * 0.5 : 0);
         else {
           animar(p, p.fase, v > 3 ? 0.9 : v ? 0.45 : 0);
-          if (p.raiva > 0 && p.soco > 0.8) p.bracos[0][0].rotation.x = -1.5;
+          const [bd, be] = p.bracos, t = quadro * 0.08 + p.fase;
+          if (!v && p.pausa > 0) {
+            if (p.acao === 0) { bd[0].rotation.x = -0.5; bd[1].rotation.x = -2.2; p.corpo.rotation.x = 0.12; }              // celular
+            else if (p.acao === 1) { bd[0].rotation.x = -0.7 + Math.sin(t) * 0.3; bd[1].rotation.x = -1.1; be[1].rotation.x = -0.6 + Math.sin(t * 1.3) * 0.4; } // conversa
+            else if (p.acao === 2) { bd[0].rotation.x = -2.7; bd[1].rotation.x = -0.4 + Math.sin(t * 2) * 0.5; }            // acena
+            else { bd[0].rotation.x = be[0].rotation.x = -2.9; p.corpo.rotation.x = -0.1; }                               // alonga
+          }
+          if (ferido && p.hp > 0) { be[0].rotation.x = -0.6; be[1].rotation.x = -1.7; p.corpo.rotation.x += 0.25; p.pernas[1][0].rotation.x *= 0.35; }
+          if (p.raiva > 0 && !p.armado) { bd[0].rotation.x = be[0].rotation.x = -0.9; bd[1].rotation.x = be[1].rotation.x = -1.8; }
+          if (p.armado && p.raiva > 0) { bd[0].rotation.x = -1.57; bd[1].rotation.x = 0; }
+          if (p.prep > 0) { bd[0].rotation.x = 0.5; bd[1].rotation.x = -2; p.corpo.rotation.y = -0.5; }
+          if (p.golpeando > 0 && !p.armado) { bd[0].rotation.x = -1.6; bd[1].rotation.x = -0.1; p.corpo.rotation.y = 0.45; }
+          if (p.dor > 0) { p.corpo.rotation.x = -0.35; p.corpo.rotation.y = 0.3; bd[0].rotation.x = be[0].rotation.x = 0.4; }
         }
       }
     }
-    if (p.caido <= 0) for (const c of todosCarros)
-      if (dist(p, c) < c.T.raio + c.T.meio * 0.6 && Math.hypot(c.vx, c.vz) > 4) { p.hp -= Math.hypot(c.vx, c.vz) * 3; lancar(p, c, 0.8); p.caido = p.hp <= 0 ? 15 : 4; break; }
+    if (p.caido <= 0 && !p.amigo) for (const c of todosCarros)
+      if (dist(p, c) < c.T.raio + c.T.meio * 0.6 && Math.hypot(c.vx, c.vz) > 4) { p.hp -= Math.hypot(c.vx, c.vz) * 3; lancar(p, c, 0.8); p.caido = p.hp <= 0 ? (p.capanga ? 9999 : 18) : 4; break; }
   }
 }
+// suaviza todas as animações misturando a pose anterior com a nova
+function suavizar(p, dt) {
+  const k = Math.min(1, dt * 20), alvos = [];
+  for (const [a, b] of [...p.pernas, ...p.bracos]) alvos.push([a.rotation, 'x'], [a.rotation, 'z'], [b.rotation, 'x']);
+  alvos.push([p.corpo.rotation, 'x'], [p.corpo.rotation, 'y']);
+  p.pose ??= alvos.map(([o, e]) => o[e] || 0);
+  alvos.forEach(([o, e], i) => { p.pose[i] += ((o[e] || 0) - p.pose[i]) * k; o[e] = p.pose[i]; });
+}
+
 function atualizarObjetos(dt) {
   for (const o of objetos) {
     for (const c of todosCarros)
@@ -1915,10 +2129,10 @@ function atualizarDiaNoite(dt) {
 
   // postes
   const postesOn = noite > 0.55;
-  for (const p of postesLuz) {
-    p.light.intensity = postesOn ? 1.4 : 0;
-    p.mesh.material.emissiveIntensity = postesOn ? 1.2 : 0.05;
-  }
+  matLuz.emissiveIntensity = postesOn ? 1.4 : 0.05;
+  const perto = [...postesLuz].sort((a, b) => Math.hypot(a.x - jogador.position.x, a.z - jogador.position.z) - Math.hypot(b.x - jogador.position.x, b.z - jogador.position.z));
+  luzesRua.forEach((l, i) => { l.position.set(perto[i].x, 6, perto[i].z); l.intensity = postesOn ? 45 : 0; });
+  ceu.material.color.setHSL(0.6, 0.2, 0.18 + dia * 0.82);
 }
 
 // ===== CÂMERA =====
@@ -1931,7 +2145,11 @@ function atualizarCamera(dt) {
   }
   alvoCam.copy(jogador.position).y += 2.2;
   const g = camGiro;
-  if (mirando && !carroAtual && !J.morto && J.caido <= 0 && !ARMAS[J.arma].melee) {
+  if (!carroAtual && dentroDe() && !(mirando && !ARMAS[J.arma].melee)) { // dentro do esconderijo: câmera mais alta
+    camera.position.set(jogador.position.x - Math.sin(g) * 3.6, jogador.position.y + 7.4, jogador.position.z - Math.cos(g) * 3.6);
+    camera.lookAt(jogador.position.x, 1.4, jogador.position.z); ceu.position.copy(camera.position); return;
+  }
+  if ((mirando || J.apontando > 0) && !carroAtual && !J.morto && J.caido <= 0 && !ARMAS[J.arma].melee) {
     const dx = Math.sin(g) * Math.cos(camAlt), dy = -Math.sin(camAlt), dz = Math.cos(g) * Math.cos(camAlt);
     let x = jogador.position.x - dx * 2.8 - Math.cos(g) * 0.9, z = jogador.position.z - dz * 2.8 + Math.sin(g) * 0.9;
     if (colide(x, z, 0.1)) { x = jogador.position.x; z = jogador.position.z; }
@@ -1949,6 +2167,7 @@ function atualizarCamera(dt) {
     camera.position.set(x, Math.max(y, altura(x, z) + 0.6), z);
   }
   camera.lookAt(alvoCam);
+  if (tremor > 0) { camera.position.x += sortear(-tremor, tremor) * 0.4; camera.position.y += sortear(-tremor, tremor) * 0.4; }
   const fov = mirando && !carroAtual ? 48 : 68 + (carroAtual ? Math.hypot(carroAtual.vx, carroAtual.vz) * 0.25 : 0);
   camera.fov += (fov - camera.fov) * Math.min(1, 6 * dt); camera.updateProjectionMatrix();
   ceu.position.copy(camera.position);
@@ -1990,6 +2209,17 @@ function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
     ctx.strokeStyle = '#d4f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(jogador.position.x), Z(jogador.position.z)); ctx.lineTo(X(destino.x), Z(destino.z)); ctx.stroke();
     ponto(destino.x, destino.z, '#d4f', 6);
   }
+  // inimigos, esconderijos e objetivo (ficam presos na borda do minimapa)
+  for (const p of M.inimigos) if (p.hp > 0) ponto(p.position.x, p.position.z, '#f22', 3.5);
+  const borda = (x, z) => detalhe ? [X(x), Z(z)] : [limitar(X(x), 10, w - 10), limitar(Z(z), 10, h - 10)];
+  const proxima = !M.ativa && MISSOES[M.n]?.dono;
+  for (const q of QGS) {
+    const [px, py] = borda(...q.pos), destaque = q === proxima;
+    ctx.fillStyle = destaque ? '#ffcc00' : '#222'; ctx.beginPath(); ctx.arc(px, py, destaque ? 10 : 8, 0, 7); ctx.fill();
+    ctx.fillStyle = destaque ? '#000' : '#fff'; ctx.font = 'bold 12px Arial'; ctx.fillText(q.letra, px, py + 4);
+    if (detalhe) { ctx.fillStyle = '#fff'; ctx.fillText(q.nome, px, py + 22); }
+  }
+  if (M.ativa && M.alvo) { const [px, py] = borda(...M.alvo); ctx.fillStyle = '#ffe400'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill(); ctx.stroke(); }
   const a = carroAtual ? carroAtual.ang : jogador.rotation.y, px = X(jogador.position.x), pz = Z(jogador.position.z);
   ctx.fillStyle = '#f33'; ctx.beginPath();
   for (const [g, r] of [[0, 9], [2.5, 7], [-2.5, 7]]) ctx.lineTo(px + Math.sin(a + g) * r, pz + Math.cos(a + g) * r);
@@ -2016,18 +2246,20 @@ addEventListener('mouseup', e => {
   arrasto = null;
 });
 
-const fixos = cena.children.filter(m => m.geometry && m !== ceu && (m.position.x || m.position.z) && !fumaca.includes(m) && !moedas.includes(m) && !objetos.includes(m) && Math.hypot(m.scale.x, m.scale.z) < 6 && !(m.geometry.parameters?.width > 100) && !(m.geometry.parameters?.radius > 50));
+const fixos = cena.children.filter(m => m.geometry && m !== ceu && !m.userData.teto && m.type !== 'Group' && (m.position.x || m.position.z) && !fumaca.includes(m) && !moedas.includes(m) && !objetos.includes(m) && Math.hypot(m.scale.x, m.scale.z) < 6 && !(m.geometry.parameters?.width > 100) && !(m.geometry.parameters?.radius > 50));
 let quadro = 0;
 function esconderLonge() {
   if (emInterior) return;
-  for (const m of fixos) m.visible = Math.hypot(m.position.x - jogador.position.x, m.position.z - jogador.position.z) < 260;
-  for (const c of todosCarros) c.visible = dist(c, jogador) < 220;
+  const foco = cena_ ? camera : jogador;
+  for (const m of fixos) m.visible = Math.hypot(m.position.x - foco.position.x, m.position.z - foco.position.z) < 260;
+  for (const c of todosCarros) c.visible = dist(c, foco) < 220;
 }
 
 // ===== LOOP =====
 const relogio = new THREE.Clock();
 function passoJogo(dt) {
   atualizarDiaNoite(dt);
+  atualizarGolpe(dt);
   J.cd = Math.max(0, J.cd - dt); J.golpe = Math.max(0, J.golpe - dt); J.dor = Math.max(0, J.dor - dt); J.semDano += dt;
   if (J.recarga) { J.recarga -= dt; if (J.recarga <= 0) { const a = ARMAS[J.arma], n = Math.min(a.pente - a.mun, a.res); a.mun += n; a.res -= n; J.recarga = 0; } }
   if (J.semDano > 6 && J.hp < 50 && !J.morto) J.hp = Math.min(50, J.hp + 4 * dt);
@@ -2113,19 +2345,27 @@ function passoJogo(dt) {
     }
   }
   if (destino && Math.hypot(destino.x - jogador.position.x, destino.z - jogador.position.z) < 6) destino = null;
-  checarMissoes();
-
-  // aviso de loja perto
-  if (!carroAtual && !emInterior) {
-    const lojaPerto = lojas.find(l => Math.hypot(l.entrada.x - jogador.position.x, l.entrada.z - jogador.position.z) < 4);
-    if (lojaPerto) el('aviso').textContent = `E: Entrar em ${lojaPerto.def.nome}`;
-  }
+  if (!emInterior) atualizarMissoes(dt);
 }
 
+const feixe = malha(new THREE.CylinderGeometry(1.5, 1.5, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffcc00, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }), 0, -100, 0, cena, false);
 render.setAnimationLoop(() => {
-  let dt = Math.min(relogio.getDelta(), 0.033);
-  if (rodaAberta) dt *= 0.2;
-  if (comecou() && !pausado) { passoJogo(dt); if (quadro++ % 20 === 0) esconderLonge(); }
+  const real = Math.min(relogio.getDelta(), 0.033);
+  let dt = rodaAberta ? real * 0.2 : real;
+  if (congela > 0) { congela -= real; dt *= 0.1; }
+  tremor = Math.max(0, tremor - real * 1.6); marca -= real;
+  if (estado === 'cutscene') {
+    atualizarTransito(dt); atualizarPedestres(dt); rodarCena(real); el('titulao').style.opacity = 0;
+  } else if (estado === 'jogando' && !pausado) {
+    passoJogo(dt);
+    if (falaT > 0 && (falaT -= real) <= 0) { falaT = 0; el('legenda').innerHTML = ''; }
+  }
+  if ((estado === 'jogando' && !pausado) || estado === 'cutscene') {
+    for (const p of [jogador, ...pedestres]) if (p.pernas && p.visible) suavizar(p, dt);
+    if (quadro++ % 20 === 0) esconderLonge();
+  }
+  // luz amarela marcando o objetivo
+  if (estado === 'jogando' && M.alvo && !dentroDe()) feixe.position.set(M.alvo[0], altura(...M.alvo) + 25, M.alvo[1]); else feixe.position.y = -100;
   if (estado === 'jogando') {
     const c = carroAtual, a = ARMAS[J.arma];
     el('vel').textContent = c ? c.T.nome + ' · ' + Math.round(Math.hypot(c.vx, c.vz) * 3.6) + ' km/h' : '';
@@ -2133,14 +2373,16 @@ render.setAnimationLoop(() => {
     el('hp').style.width = J.hp + '%'; el('colete').style.width = J.colete + '%';
     el('barcarro').style.display = c ? 'flex' : 'none'; el('lataria').style.width = (c ? c.vida : 0) + '%';
     el('sangue').style.opacity = Math.max(J.dor, J.hp < 25 ? 0.5 : 0);
-    el('mira').style.display = mirando && !c && !a.melee && !emInterior ? 'block' : 'none';
+    el('mira').style.display = (mirando || J.apontando > 0) && !c && !a.melee && !emInterior ? 'block' : 'none';
+    el('acerto').style.opacity = marca > 0 ? 1 : 0;
     const h = Math.floor(hora), m = Math.floor((hora % 1) * 60);
-    el('zona').textContent = (jogador.position.x > BORDA ? 'Zona rural' : 'Cidade') + ` · ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
-    if (!el('aviso').textContent.startsWith('E:') && !el('aviso').textContent.includes('moedas')) {
-      el('aviso').textContent = pegas === NUM_MOEDAS ? 'Você pegou todas as moedas! 🏆'
-        : c ? (c.vida <= 0 ? 'Motor quebrado! Aperte R' : '') : carroPerto() ? 'E: ' + carroPerto().T.nome : '';
-    }
-    atualizarCamera(dt);
+    el('zona').textContent = (jogador.position.x > BORDA ? 'Zona rural' : 'Porto Brasa') + ` · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    // o aviso é recalculado a cada quadro, então nunca fica preso
+    const loja = !c && !emInterior && lojas.find(l => Math.hypot(l.entrada.x - jogador.position.x, l.entrada.z - jogador.position.z) < 4);
+    const falar = !c && QGS.find(q => dist(q.npc, jogador) < 5), v = !c && carroPerto();
+    el('aviso').textContent = emInterior ? '' : falar ? 'E: falar com ' + falar.quem : loja ? 'E: entrar em ' + loja.def.nome
+      : c ? (c.vida <= 0 ? 'Motor quebrado! Aperte R' : '') : v ? 'E: ' + v.T.nome : '';
+    atualizarCamera(real);
     if (!pausado && !emInterior) desenharMapa();
   }
   if (estado === 'jogando' || estado === 'cutscene') render.render(cena, camera);
