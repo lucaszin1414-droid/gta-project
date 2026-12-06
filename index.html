@@ -101,7 +101,7 @@
     <button class="menu-btn secundario" id="btnContinuar">CONTINUAR</button>
     <button class="menu-btn secundario" id="btnControles">CONTROLES</button>
   </div>
-  <div class="creditos">v8.0 · 10 missões · Mapa gigante · Cidade, vilas, morro, praia e fazendas · Cadeia · Interiores</div>
+  <div class="creditos">v9.0 · 15 missões · Rodovia circular · Nova Aurora · Mapa gigante · Cidade, vilas, morro, praia e fazendas · Cadeia · Interiores</div>
 </div>
 
 <!-- CRIAR PERSONAGEM -->
@@ -179,9 +179,9 @@
 import * as THREE from 'three';
 
 // ===== CONFIG =====
-const QUADRAS = 15, TAMANHO = 42, RUA = 13, LARG_RURAL = 1700, GRAVIDADE = 24;
-const NUM_PEDESTRES = 110, NUM_TRANSITO = 28, NUM_MOEDAS = 110;
-const C = QUADRAS * TAMANHO / 2, BORDA = C + RUA / 2, FIM = BORDA + LARG_RURAL, ALT = 640;
+const QUADRAS = 19, TAMANHO = 42, RUA = 13, LARG_RURAL = 1700, GRAVIDADE = 24;
+const NUM_PEDESTRES = 160, NUM_TRANSITO = 44, NUM_MOEDAS = 160;
+const C = QUADRAS * TAMANHO / 2, BORDA = C + RUA / 2, FIM = BORDA + LARG_RURAL, ALT = 800;
 const XR = BORDA + 260, XR2 = BORDA + 640, XR3 = BORDA + 1100, XR4 = BORDA + 1500;
 const ESTRADAS = [XR, XR2, XR3, XR4], EST_EW = [0, 440, -440];
 const ZE_POS = [BORDA + 215, -40];
@@ -191,6 +191,11 @@ const VILAS = [
 ];
 const MORRO = { nome: 'Morro do Corvo', x: BORDA + 450, z: -530, r: 80 };
 const LAGOA = { nome: 'Lagoa Verde', x: BORDA + 1300, z: 330, r: 55 };
+const WX = -BORDA - 70, NZ = BORDA + 70, EX = FIM - 480, ZN = ALT - 130;
+const CIDX = FIM - 250, CIDZ = 0, CI = (i, j) => [CIDX - 147 + i * 42, CIDZ - 147 + j * 42];   // Nova Aurora: 7x7 quadras
+const ANEL = [[WX, -NZ], [BORDA + 60, -NZ], [BORDA + 330, -ZN], [EX, -ZN], [EX, ZN], [BORDA + 330, ZN], [BORDA + 60, NZ], [WX, NZ], [WX, -NZ]];
+const RODOVIA = [ANEL, [[WX, -300], [-935, -300], [-1250, -300]], [[-1250, -360], [-1250, 165], [-1250, 400], [-1250, 545], [-1375, 545]], [[WX, 400], [-915, 400], [-1250, 400]], [[EX, -21], [CI(0, 3)[0], -21]]];
+const dRod = (x, z) => { let m = 1e9; for (const l of RODOVIA) for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - a[0] - dx * u, z - a[1] - dz * u)); } return m; };
 
 const limitar = THREE.MathUtils.clamp;
 const suave = t => { t = limitar(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -202,9 +207,9 @@ const grupos = [], roupas = {}; // grupos: casas e palmeiras escondidas por dist
 
 // ===== LIMITES IRREGULARES =====
 const onda = t => (Math.sin(t * 0.031) + Math.sin(t * 0.083 + 1.7) * 0.6) / 1.6;
-const oeste = z => -BORDA - 60 - 45 * onda(z);          // praia e mar
+const oeste = z => -BORDA - 140 - 45 * onda(z);          // praia e mar
 const leste = z => FIM - 28 + 60 * onda(z + 77);
-const baseZ = x => BORDA + 28 + (ALT - BORDA - 28) * suave((x - BORDA) / 260);   // a ilha alarga para leste
+const baseZ = x => BORDA + 150 + (ALT - BORDA - 150) * suave((x - BORDA) / 260);   // a ilha alarga para leste
 const norte = x => baseZ(x) + 55 * onda(x + 100);     // serra
 const sul = x => baseZ(x) + 55 * onda(x + 523);
 const foraDe = (x, z) => Math.max(z - sul(x), -z - norte(x), x - leste(z));
@@ -213,11 +218,11 @@ const mataK = (x, z) => limitar(onda(x * 0.5 + z * 0.37 + 50) * 3 + 0.4, 0, 1); 
 
 // ═══ ILHAS — COLAGEM A ═══
 const ILHAS = [
-  { id: 'aero', nome: 'Ilha do Aeroporto', x: -1000, z: -300, r: 230 },
-  { id: 'vulcao', nome: 'Ilha do Vulcão', x: -1000, z: 430, r: 270 }
+  { id: 'aero', nome: 'Ilha do Aeroporto', x: -1250, z: -420, r: 360 },
+  { id: 'vulcao', nome: 'Ilha do Vulcão', x: -1250, z: 520, r: 380 }
 ];
-const VULCAO = { x: -940, z: 500, r: 130 };
-const PONTES = [{ x1: -790, z1: -300, x2: -340, z2: -300, w: 12 }, { x1: -1000, z1: -75, x2: -1000, z2: 165, w: 12 }];
+const VULCAO = { x: -1230, z: 740, r: 140 };
+const PONTES = [{ x1: -940, z1: -300, x2: WX, z2: -300, w: 16 }, { x1: -915, z1: 400, x2: WX, z2: 400, w: 16 }, { x1: -1250, z1: -85, x2: -1250, z2: 165, w: 14 }];
 const naPonte = (x, z, r = 0) => PONTES.some(p => {
   const h = p.w / 2 - r;
   return p.z1 === p.z2 ? x >= Math.min(p.x1, p.x2) && x <= Math.max(p.x1, p.x2) && Math.abs(z - p.z1) < h
@@ -246,8 +251,8 @@ function alturaIlha(x, z) {
 }
 function ilhasMapa(circ, ret) {
   for (const i of ILHAS) { circ(i.x, i.z, i.r + 6, '#d8c48a'); circ(i.x, i.z, i.r - 30, i.id === 'vulcao' ? '#2f6b2c' : '#4f7d32'); }
-  circ(VULCAO.x, VULCAO.z, 60, '#6b5b4b'); circ(VULCAO.x, VULCAO.z, 18, '#c62828');
-  ret(ILHAS[0].x - 150, ILHAS[0].z + 45, 300, 30, '#2c2c30');
+  circ(VULCAO.x, VULCAO.z, VULCAO.r * 0.8, '#6b5b4b'); circ(VULCAO.x, VULCAO.z, 26, '#c62828');
+  ret(ILHAS[0].x - 280, ILHAS[0].z + 45, 560, 30, '#2c2c30');
   for (const p of PONTES) p.z1 === p.z2 ? ret(Math.min(p.x1, p.x2), p.z1 - p.w / 2, Math.abs(p.x2 - p.x1), p.w, '#888') : ret(p.x1 - p.w / 2, Math.min(p.z1, p.z2), p.w, Math.abs(p.z2 - p.z1), '#888');
 }
 
@@ -273,6 +278,7 @@ function altura(x, z) {
     for (const z0 of EST_EW) h *= suave((Math.abs(z - z0) - 8) / 30);
     for (const r of ESTRADAS) h *= suave((Math.abs(x - r) - 8) / 30);
     h *= suave((Math.hypot(x - ZE_POS[0], z - ZE_POS[1]) - 14) / 20);
+    h *= suave((dRod(x, z) - 9) / 28); h *= suave((Math.max(Math.abs(x - CIDX), Math.abs(z - CIDZ)) - 160) / 30);
     for (const v of VILAS) h *= suave((Math.hypot(x - v.x, z - v.z) - v.r) / 30);
     const dm = Math.hypot(x - MORRO.x, z - MORRO.z);
     if (dm < MORRO.r + 25) h += 26 * suave(1 - dm / (MORRO.r + 25));       // morro da favela
@@ -741,8 +747,8 @@ el('lojaItens').onclick = e => {
 };
 
 // ===== ZONA RURAL (um terreno único: praia, campos, mata, vilas, morro e serra) =====
-const TX1 = -BORDA - 140, TX2 = FIM + 90, TZ = ALT + 150;
-const geoChao = new THREE.PlaneGeometry(TX2 - TX1, TZ * 2, 440, 260);
+const TX1 = -BORDA - 260, TX2 = FIM + 90, TZ = ALT + 150;
+const geoChao = new THREE.PlaneGeometry(TX2 - TX1, TZ * 2, 560, 330);
 geoChao.rotateX(-Math.PI / 2);
 geoChao.translate((TX1 + TX2) / 2, 0, 0);
 const AREIA = [2.3, 1.4, 2.2], ROCHA = [1.35, 0.95, 1.6], TERRA = [1.5, 0.7, 1.0], MATA = [0.62, 0.8, 0.62];
@@ -923,7 +929,7 @@ function casa(x, z, l, p, corParede, corTelhado) {
   for (const dx of [-l / 3.2, l / 3.2]) caixa(1.4, 1.3, 0.15, mat(0x9fd0f0, { roughness: 0.2 }), x + dx, y + 2.4, z + p / 2 + 0.05);
   solido(x, z, l, p);
 }
-const fazendas = [[BORDA + 80, -60], [BORDA + 170, 70], [BORDA + 340, -90], [BORDA + 420, 100], [BORDA + 90, 130], [BORDA + 540, -140], [BORDA + 720, 80], [BORDA + 830, -70], [BORDA + 380, 160], [BORDA + 600, 220], [BORDA + 960, 200], [BORDA + 1000, -150], [BORDA + 1180, 130], [BORDA + 1330, -90], [BORDA + 760, -230],
+const fazendas = [[BORDA + 80, -60], [BORDA + 170, 70], [BORDA + 340, -90], [BORDA + 420, 100], [BORDA + 90, 130], [BORDA + 540, -140], [BORDA + 720, 80], [BORDA + 830, -70], [BORDA + 380, 160], [BORDA + 600, 220], [BORDA + 960, 200], [BORDA + 1000, -150], [BORDA + 1180, 130], [BORDA + 1330, -260], [BORDA + 760, -230],
   [BORDA + 130, 330], [BORDA + 560, 350], [BORDA + 800, 310], [BORDA + 1020, 350], [BORDA + 1250, 490], [BORDA + 120, -330], [BORDA + 620, -350], [BORDA + 760, -340], [BORDA + 1050, -330], [BORDA + 1400, -350], [BORDA + 1250, -560], [BORDA + 1420, 300]];
 const matCerca = matTex(texMadeira), matFeno = mat(0xd9b64a);
 for (const [fx, fz] of fazendas) {
@@ -949,7 +955,7 @@ for (const [fx, fz] of fazendas) {
 // floresta instanciada: leve, densa nas áreas de mata e esparsa no campo
 {
   const lista = [], livre = (x, z) => {
-    if (ESTRADAS.some(r => Math.abs(x - r) < 9) || EST_EW.some(z0 => Math.abs(z - z0) < 9)) return false;
+    if (ESTRADAS.some(r => Math.abs(x - r) < 9) || EST_EW.some(z0 => Math.abs(z - z0) < 9) || dRod(x, z) < 12 || Math.max(Math.abs(x - CIDX), Math.abs(z - CIDZ)) < 175) return false;
     if (VILAS.some(v => Math.hypot(x - v.x, z - v.z) < v.r + 8)) return false;
     if (Math.hypot(x - MORRO.x, z - MORRO.z) < MORRO.r + 8 || Math.hypot(x - LAGOA.x, z - LAGOA.z) < LAGOA.r + 12) return false;
     if (Math.hypot(x - ZE_POS[0], z - ZE_POS[1]) < 24) return false;
@@ -2105,6 +2111,32 @@ const MISSOES = [
     passos: () => [ir(P(7, 8), 'Prepare-se e vá ao ponto de saída do Coronel', 30), cacar([P(7, 7), P(7, 12), P(2, 12), P(2, 2), P(12, 2), P(12, 7)], 0x050505, 'Destrua o blindado do Coronel'), cena_m(() => [panorama(pos2(M.alvoCarro), 'Coronel Vargas', 'Um ano na cadeia não te ensinou nada? Nesta cidade, quem manda sou eu!'), euAqui(nomeJogador, 'Mandava.')]), etapa('combate', () => { const [x, z] = pos2(M.alvoCarro); const v = inimigo(x + 4, z, true, 300); v.scale.set(1.3, 1.15, 1.3); for (const [dx, dz, a, hp] of [[-4, 1, true, 100], [0, 6, false, 140], [0, -6, true, 100], [7, 5, true, 100], [-7, -4, false, 140]]) inimigo(x + dx, z + dz, a, hp); }, () => { const v = vivos(); M.obj = 'Derrube o Coronel e a guarda: ' + v.length; M.alvo = v[0] ? pos2(v[0]) : null; if (!v.length) return 'ok'; }), despistar(3), ir(HOSP.porta, 'Volte para o seu irmão no Hospital')],
     fim: e => [['Caio', 'Acabou?'], [e, 'O Vargas acabou.'], ['', 'O celular do Coronel, esquecido no bolso do casaco, começa a tocar. Número da capital.'], ['Voz', 'Augusto? Não importa quem está ouvindo. Você derrubou um funcionário meu.'], ['Voz', 'Porto Brasa tem uma semana pra me devolver o que é meu. Depois disso, eu vou buscar. Começando pela sua família.'], ['', 'FIM DO CAPÍTULO 1. A história continua: pegue contratos com seus aliados enquanto se arma para o Senador.']] }
 ];
+// ===== CAPÍTULO 2 · O SENADOR (missões 11 a 15) =====
+{
+  const AERO = [ILHAS[0].x, ILHAS[0].z], VUL = [ILHAS[1].x, ILHAS[1].z], rodoRota = ANEL.slice(1, 8).concat([ANEL[0]]);
+  MISSOES.push(
+    { nome: 'Cidade Nova', dono: ZE, premio: 7000,
+      falas: e => [['Seu Zé', 'A voz do telefone tem nome: Senador Rangel. O braço dele na região é um tal Dante Reis, em Nova Aurora, a cidade grande no fim da zona rural.'], [e, 'Cidade grande? Finalmente.'], ['Seu Zé', 'Pega a rodovia, entra na cidade e rouba o carro do Dante. Tem papel dentro dele.'], ['Seu Zé', 'Traz sem arranhar. O papel vale mais que o carro.']],
+      passos: () => [ir(CI(0, 3), 'Siga a rodovia até Nova Aurora', 40), roubar([CI(4, 4)[0] + 4, CI(4, 4)[1] + 3], 'esportivo', 0x111111, [[3, -3, true, 90], [-4, 2, false, 120], [6, 5, true, 90]], 'Roube o carro do Dante'), entregar(ZE.porta, 'Leve o carro ao Rancho do Seu Zé', 3), despistar(0)],
+      fim: e => [['Seu Zé', 'Agenda do Dante. O Senador tem um jato na Ilha do Aeroporto e uma casa de veraneio na Ilha do Vulcão.'], [e, 'Então a rodovia leva a todos eles.'], ['Seu Zé', 'Leva. E de lá ninguém foge sem passar por ela.']] },
+    { nome: 'Pista Fechada', dono: IARA, premio: 8500,
+      falas: e => [['Iara', 'O jato do Senador está no aeroporto. Se eu ainda pilotasse, já teria tomado ele.'], [e, 'A ilha fica do outro lado da ponte da rodovia, certo?'], ['Iara', 'Certo. Limpa a pista e traz os manifestos de voo. Eles vão chamar reforço.']],
+      passos: () => [ir([AERO[0], AERO[1] + 60], 'Cruze a ponte até a Ilha do Aeroporto', 70), combate([AERO[0], AERO[1] + 60], [[10, 0, true, 90], [-10, 4, true, 90], [0, 12, false, 130], [14, -6, true, 90], [-14, -4, false, 130]], 'Limpe a pista', 2), pegar([[AERO[0] + 60, AERO[1] + 45], [AERO[0] - 60, AERO[1] + 45]], 'Manifesto', 'Colete os manifestos'), despistar(2), ir(IARA.porta, 'Volte ao Galpão')],
+      fim: e => [['Iara', 'Rotas, nomes, datas. Ele financia a milícia do Coronel desde sempre.'], ['Iara', 'E tem um encontro marcado na Ilha do Vulcão. Fala com o Sombra.']] },
+    { nome: 'Fogo do Vulcão', dono: SOMBRA, premio: 10000,
+      falas: e => [['Sombra', 'A casa de veraneio é o Resort Coral. Dizem que é turismo. É QG.'], [e, 'Quantos?'], ['Sombra', 'Muitos. E tem uma chave guardada no Observatório. Sem ela o cofre do Senador não abre.'], ['Sombra', 'Toma cuidado com a lava, a ilha é bonita mas não perdoa.']],
+      passos: () => [ir([VUL[0] - 125, VUL[1] + 25], 'Cruze as pontes até a Ilha do Vulcão', 60), combate([VUL[0] - 125, VUL[1] + 25], [[-12, 0, true, 100], [12, 0, true, 100], [0, 3, false, 140], [-6, -2, true, 100]], 'Tome o Resort Coral', 2), pegar([[VUL[0] + 120, VUL[1] + 52]], 'Chave', 'Pegue a chave no Observatório'), despistar(2), ir(SOMBRA.porta, 'Volte ao bar')],
+      fim: e => [['Sombra', 'Essa chave abre um cofre em Nova Aurora. E o cofre guarda a rota do Senador.'], ['Sombra', 'Pela primeira vez, ele está com medo. Dá pra sentir pelo telefone.']] },
+    { nome: 'Mensageiro do Senador', dono: NENA, premio: 12000,
+      falas: e => [['Nena', 'Ele mandou um mensageiro blindado dar a volta na rodovia, recolhendo dinheiro de cada propina.'], [e, 'Dá pra alcançar?'], ['Nena', 'A rodovia é circular. Ele só para quando o carro acabar. Faz acabar.']],
+      passos: () => [ir(rodoRota[0], 'Vá ao acesso norte da rodovia, a leste da cidade', 45), cacar(rodoRota, 0x4a148c, 'Destrua o carro do mensageiro'), despistar(2), ir(NENA.porta, 'Volte à Oficina')],
+      fim: e => [['Nena', 'O bagageiro tinha um mapa: o Senador vai desembarcar em Nova Aurora amanhã cedo.'], [e, 'Então amanhã a gente recebe ele.']] },
+    { nome: 'A Queda do Senador', dono: NENA, premio: 25000,
+      falas: e => [['Nena', 'Todo mundo na cidade grande, de uma vez só. Eu, o Sombra, a Iara, o Zé e o Caio, de muleta.'], ['Caio', 'Mancando, mas vou. O Senador pagou um ano da minha vida.'], [e, 'Hoje a conta chega, e a rodovia só tem uma saída: a nossa.'], ['Nena', 'Compra colete, abastece munição. Não vai ter reforço pra gente.']],
+      passos: () => [ir(CI(3, 3), 'Prepare-se e vá a Nova Aurora', 50), combate(CI(3, 3), [[-4, 3, true, 100], [4, 3, true, 100], [0, -4, false, 140], [5, -3, true, 100]], 'Derrube a escolta do Senador', 2), cacar(rodoRota, 0x050505, 'Destrua o blindado do Senador na rodovia'), despistar(3), ir(NENA.porta, 'Volte à Oficina')],
+      fim: e => [['Nena', 'Acabou? O Senador caiu?'], [e, 'Caiu. Mas ele não era o topo.'], ['', 'No bolso do blindado, um rádio chia: "Rangel falhou. Ativem o Plano B. Que a cidade inteira queime."'], ['', 'FIM DO CAPÍTULO 2. A história continua.']] }
+  );
+}
 // depois da 10ª: contratos sem fim enquanto o capítulo 2 se aproxima
 function contrato(q) {
   const i = Math.floor(sortear(1, 13)), j = Math.floor(sortear(1, 13)), alvo = P(i, j), tipo = Math.floor(sortear(0, 3));
@@ -2694,16 +2726,17 @@ function atualizarTransito(dt) {
     }
     const [tx, tz] = c.rota[c.alvo];
     const dx = tx - c.position.x, dz = tz - c.position.z, d = Math.hypot(dx, dz);
-    if (d < 2) { c.alvo = (c.alvo + 1) % 4; continue; }
+    if (d < 2) { c.alvo = (c.alvo + 1) % c.rota.length; continue; }
     const dif = Math.atan2(Math.sin(Math.atan2(dx, dz) - c.ang), Math.cos(Math.atan2(dx, dz) - c.ang));
     c.ang += limitar(dif, -4 * dt, 4 * dt);
     const olho = c.T.meio + 3.5, fx = c.position.x + Math.sin(c.ang) * olho, fz = c.position.z + Math.cos(c.ang) * olho;
     const parar = [jogador, ...todosCarros].some(o => o !== c && Math.hypot(o.position.x - fx, o.position.z - fz) < 2.6);
-    const v = parar ? 0 : Math.abs(dif) > 0.3 ? 3.5 : Math.min(10, 3 + d / 2);
+    const v = parar ? 0 : Math.abs(dif) > 0.3 ? 3.5 : Math.min(c.rota.length > 4 ? 24 : 10, 3 + d / 2);
     c.vx = Math.sin(c.ang) * v; c.vz = Math.cos(c.ang) * v;
     const nx = c.position.x + c.vx * dt, nz = c.position.z + c.vz * dt;
     if (!batePredio(nx, nz, c.ang, c)) { c.position.x = nx; c.position.z = nz; }
     else { c.position.x += dx / d * 4 * dt; c.position.z += dz / d * 4 * dt; }
+    c.position.y = altura(c.position.x, c.position.z);
     for (const r of c.rodas) r.giro.rotation.x += v / r.r * dt;
   }
 }
@@ -2951,6 +2984,7 @@ const ctx = el('mapa').getContext('2d'), gtx = el('grande').getContext('2d');
 const vista = { x: 0, z: 0, e: 0.7 };
 function regiao(x, z) {
   for (const i of ILHAS) if (Math.hypot(x - i.x, z - i.z) < i.r + 25) return i.nome;
+  if (Math.max(Math.abs(x - CIDX), Math.abs(z - CIDZ)) < 170) return 'Nova Aurora';
   if (Math.abs(x) < BORDA && Math.abs(z) < BORDA) return 'Porto Brasa';
   if (x < oeste(z) + 36) return 'Praia do Porto';
   for (const v of VILAS) if (Math.hypot(x - v.x, z - v.z) < v.r + 15) return v.nome;
@@ -2976,6 +3010,9 @@ function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
   ctx.fill();
   circ(LAGOA.x, LAGOA.z, LAGOA.r, '#2a7fa8');
   ilhasMapa(circ, ret);
+  ctx.strokeStyle = '#d8b43a'; ctx.lineWidth = Math.max(2, 6 * e); ctx.lineJoin = 'round';
+  for (const l of RODOVIA) { ctx.beginPath(); l.forEach(([x, z], i) => i ? ctx.lineTo(X(x), Z(z)) : ctx.moveTo(X(x), Z(z))); ctx.stroke(); }
+  ret(CIDX - 160, CIDZ - 160, 320, 320, '#55555c');
   circ(MORRO.x, MORRO.z, MORRO.r + 8, '#7a5a3a');
   for (const v of VILAS) circ(v.x, v.z, v.r, '#6f7279');
   ret(-BORDA, -BORDA, BORDA * 2, BORDA * 2, '#3a3a40');
@@ -2996,7 +3033,7 @@ function pintarMapa(ctx, w, h, cx, cz, e, detalhe) {
   ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
   if (detalhe) {
     fazendas.forEach(([fx, fz], i) => ctx.fillText('Fazenda ' + (i + 1), X(fx + 8), Z(fz - 12)));
-    ctx.fillText('CENTRO', X(0), Z(-30)); ctx.fillText('ZONA RURAL', X(BORDA + 480), Z(-BORDA + 25));
+    ctx.fillText('CENTRO', X(0), Z(-30)); ctx.fillText('NOVA AURORA', X(CIDX), Z(CIDZ - 170)); ctx.fillText('RODOVIA', X(WX), Z(0)); ctx.fillText('ZONA RURAL', X(BORDA + 480), Z(-BORDA + 25));
     for (const v of VILAS) ctx.fillText(v.nome, X(v.x), Z(v.z - v.r - 6));
     ctx.fillText(MORRO.nome, X(MORRO.x), Z(MORRO.z - MORRO.r - 12)); ctx.fillText(LAGOA.nome, X(LAGOA.x), Z(LAGOA.z - LAGOA.r - 10));
     ctx.fillText('PRAIA', X(oeste(0) + 14), Z(60)); ctx.fillText('PÍER', X(PIER_X1 + 20), Z(PIER_Z - 8)); ctx.fillText('PENITENCIÁRIA', X(JX), Z(JZ - 18));
@@ -3094,7 +3131,7 @@ DEF.observatorio = { nome: 'Observatório', tipo: 'casa', cor: 0xb0bec5, mapa: 1
 // ---- mar grande + terrenos das ilhas ----
 plano(3200, 3200, mat(0x1f6f93, { roughness: 0.15, metalness: 0.4 }), -1300, -1.3, 100);
 for (const il of ILHAS) {
-  const g = new THREE.PlaneGeometry(il.r * 2 + 20, il.r * 2 + 20, 90, 90); g.rotateX(-Math.PI / 2); g.translate(il.x, 0, il.z);
+  const g = new THREE.PlaneGeometry(il.r * 2 + 20, il.r * 2 + 20, 160, 160); g.rotateX(-Math.PI / 2); g.translate(il.x, 0, il.z);
   const v = g.attributes.position, cs = [];
   for (let i = 0; i < v.count; i++) {
     const x = v.getX(i), z = v.getZ(i), h = ilhaH(x, z), d = Math.hypot(x - il.x, z - il.z), dv = Math.hypot(x - VULCAO.x, z - VULCAO.z);
@@ -3138,7 +3175,7 @@ const carroIlha = (cor, x, z, ang, tipo) => { const c = criarCarro(cor, x, z, an
 // ---- ILHA DO AEROPORTO ----
 {
   const [ax, az] = [ILHAS[0].x, ILHAS[0].z], rz = az + 60;
-  plano(300, 30, mat(0x2c2c30, { roughness: 0.9 }), ax, 1.45, rz);
+  plano(560, 30, mat(0x2c2c30, { roughness: 0.9 }), ax, 1.45, rz);
   plano(16, 100, mat(0x34343a, { roughness: 0.9 }), ax - 60, 1.46, rz - 50);
   for (let i = -6; i <= 6; i++) caixa(10, 0.03, 0.8, matBranco, ax + i * 22, 1.48, rz, cena, false);
   for (let i = -6; i <= 6; i += 2) { caixa(3, 0.03, 1.4, matBranco, ax - 145, 1.48, rz + i * 1.8, cena, false); caixa(3, 0.03, 1.4, matBranco, ax + 145, 1.48, rz + i * 1.8, cena, false); }
@@ -3157,7 +3194,7 @@ const carroIlha = (cor, x, z, ang, tipo) => { const c = criarCarro(cor, x, z, an
   for (let i = 0; i < 7; i++) carroIlha(escolher(coresCarro), ax - 85 + i * 5, az - 72, 0, escolher(['sedan', 'sedan', 'esportivo', 'picape']));
   carroIlha(0xf9a825, ax - 20, az + 38, Math.PI / 2, 'van'); carroIlha(0x607d8b, ax + 10, az + 38, Math.PI / 2, 'caminhao');
   placa('AEROPORTO INTERNACIONAL', 9, 1.4, ax + 205 - 400, 5, az - 288 + 288 - 4, cena, '#fff', '#0d47a1');
-  for (let n = 0, f = 0; n < 200 && f < 26; n++) { const a = Math.random() * 6.28, d = ILHAS[0].r - sortear(10, 40), x = ax + Math.cos(a) * d, z = az + Math.sin(a) * d; if (Math.abs(z - rz) < 40 || colide(x, z, 2)) continue; palmeira(x, z); f++; }
+  for (let n = 0, f = 0; n < 500 && f < 90; n++) { const a = Math.random() * 6.28, d = ILHAS[0].r - sortear(10, 40), x = ax + Math.cos(a) * d, z = az + Math.sin(a) * d; if (Math.abs(z - rz) < 40 || colide(x, z, 2)) continue; palmeira(x, z); f++; }
 }
 
 // ---- ILHA DO VULCÃO ----
@@ -3171,9 +3208,9 @@ const carroIlha = (cor, x, z, ang, tipo) => { const c = criarCarro(cor, x, z, an
   const pl = plano(20, 10, mat(0x40c4ff, { emissive: 0x0277bd, emissiveIntensity: 0.4 }), bx - 100, altura(bx - 100, bz + 60) + 0.2, bz + 60);
   for (let k = 0; k < 5; k++) guardaSol(bx - 130 + k * 7, bz + 78, escolher([0xe53935, 0xfdd835, 0x1e88e5]));
   // vila de pescadores na costa leste
-  for (let k = 0, t = -0.7; k < 7; k++, t += 0.23) { const x = bx + Math.cos(t) * 218, z = bz + Math.sin(t) * 218; casaAlv(x, z, sortear(7, 9), sortear(6, 8), 4.2, Math.atan2(Math.cos(t), Math.sin(t)), escolher(CORES_VILA), escolher(TELHAS), k === 1 ? DEF.palafita : null); }
+  for (let k = 0, t = -0.1; k < 9; k++, t += 0.16) { const x = bx + Math.cos(t) * 330, z = bz + Math.sin(t) * 330; casaAlv(x, z, sortear(7, 9), sortear(6, 8), 4.2, Math.atan2(Math.cos(t), Math.sin(t)), escolher(CORES_VILA), escolher(TELHAS), k === 1 ? DEF.palafita : null); }
   // farol
-  const fx = bx, fz = bz - 205, fy = altura(fx, fz);
+  const fx = bx + 150, fz = bz - 290, fy = altura(fx, fz);
   predioIlha(fx + 8, fz + 6, 8, 8, 5, 0xffffff, DEF.farol);
   for (let k = 0; k < 6; k++) malha(new THREE.CylinderGeometry(3 - k * 0.25, 3.25 - k * 0.25, 5, 14), mat(k % 2 ? 0xffffff : 0xc62828), fx, fy + 2.5 + k * 5, fz);
   malha(new THREE.CylinderGeometry(1.8, 1.8, 3, 12), mat(0xfff59d, { emissive: 0xffe082, emissiveIntensity: 1.5 }), fx, fy + 31.5, fz);
@@ -3183,14 +3220,14 @@ const carroIlha = (cor, x, z, ang, tipo) => { const c = criarCarro(cor, x, z, an
   predioIlha(tx, tz, 16, 12, 7, 0xcfc6b0, DEF.templo);
   for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, x = tx + Math.cos(a) * 15, z = tz + Math.sin(a) * 13; if (Math.sin(a) > 0.55 && Math.abs(Math.cos(a)) < 0.3) continue; malha(new THREE.CylinderGeometry(0.6, 0.7, 6, 10), mat(0xd7ccc8), x, altura(x, z) + 3, z); solido(x, z, 1.2, 1.2, 6); }
   // observatório
-  const ox = bx + 60, oz = bz - 120;
+  const ox = bx + 120, oz = bz + 40;
   const og = predioIlha(ox, oz, 10, 10, 5, 0xb0bec5, DEF.observatorio);
   malha(new THREE.SphereGeometry(5, 18, 10, 0, 6.283, 0, Math.PI / 2), mat(0xeceff1, { metalness: 0.4 }), 0, 5.5, 0, og);
   // barcos ancorados
   for (const [a, cor] of [[3.4, 0xeeeeee], [3.0, 0x1565c0], [3.8, 0xc62828]]) { const x = bx + Math.cos(a) * (R + 22), z = bz + Math.sin(a) * (R + 22), b = new THREE.Group(); b.position.set(x, -0.6, z); b.rotation.y = a; cena.add(b); grupos.push(b); caixa(7, 1.1, 2.6, mat(cor), 0, 0, 0, b); caixa(2.4, 1.4, 2, matBranco, -1, 1.2, 0, b); caixa(0.12, 4, 0.12, matPoste, 1.5, 2.5, 0, b); }
   // selva e palmeiras
-  for (let n = 0, f = 0; n < 900 && f < 110; n++) { const a = Math.random() * 6.283, d = sortear(50, R - 45), x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (Math.hypot(x - VULCAO.x, z - VULCAO.z) < VULCAO.r * 0.8 || colide(x, z, 3.5)) continue; arvore(x, z); f++; }
-  for (let n = 0, f = 0; n < 300 && f < 40; n++) { const a = Math.random() * 6.283, d = R - sortear(8, 30), x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (colide(x, z, 2)) continue; palmeira(x, z); f++; }
+  for (let n = 0, f = 0; n < 1800 && f < 240; n++) { const a = Math.random() * 6.283, d = sortear(50, R - 45), x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (Math.hypot(x - VULCAO.x, z - VULCAO.z) < VULCAO.r * 0.8 || colide(x, z, 3.5)) continue; arvore(x, z); f++; }
+  for (let n = 0, f = 0; n < 600 && f < 90; n++) { const a = Math.random() * 6.283, d = R - sortear(8, 30), x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (colide(x, z, 2)) continue; palmeira(x, z); f++; }
 }
 
 // ---- gente nas ilhas ----
@@ -3206,6 +3243,76 @@ const FALAS_ILHA = ['Esse vulcão dorme há cem anos... acho.', 'A água aqui é
   for (let k = 0; k < 4; k++) criarAnimal('cachorro', bx + sortear(-120, 120), bz + sortear(-100, 100));
 }
 
+// ═══ RODOVIA CIRCULAR ═══
+{
+  const tex = textura(64, (g, s) => { ruido(g, s, '#3b3b40', ['#333338', '#46464c'], 500); g.fillStyle = '#eee'; g.fillRect(2, 0, 3, s); g.fillRect(s - 5, 0, 3, s); g.fillStyle = '#f2c230'; g.fillRect(s / 2 - 2, 0, 4, s * 0.55); });
+  const mRod = matTex(tex, { roughness: 0.9, side: THREE.DoubleSide }), mAsf = mat(0x3b3b40), larg = 14;
+  for (const pts of RODOVIA) {
+    const P = [], U = [], I = []; let acc = 0, n = 0;
+    for (let s = 0; s < pts.length - 1; s++) {
+      const a = pts[s], b = pts[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, qx = -uz * larg / 2, qz = ux * larg / 2, pa = Math.ceil(L / 5);
+      for (let k = 0; k <= pa; k++) {
+        const d = k / pa * L, x = a[0] + ux * d, z = a[1] + uz * d;
+        for (const sg of [-1, 1]) { const X = x + qx * sg, Z = z + qz * sg; P.push(X, altura(X, Z) + 0.14, Z); U.push(sg < 0 ? 0 : 1, (acc + d) / 16); }
+        if (k > 0) I.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2);
+        n++;
+      }
+      acc += L;
+      malha(new THREE.CircleGeometry(larg / 2, 12), mAsf, b[0], altura(b[0], b[1]) + 0.13, b[1], cena, false).rotation.x = -Math.PI / 2;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    geo.setIndex(I); geo.computeVertexNormals(); malha(geo, mRod, 0, 0, 0, cena, false);
+  }
+  // trânsito na rodovia (todos no mesmo sentido, horário)
+  const pts = ANEL.slice(0, 8);
+  for (let i = 0; i < 18; i++) {
+    const k = i % 8, a = pts[k], b = pts[(k + 1) % 8], u = i < 8 ? 0.3 : i < 16 ? 0.7 : 0.5;
+    const c = criarCarro(escolher(coresCarro), a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 0, escolher(['sedan', 'esportivo', 'picape', 'caminhao', 'onibus', 'van']));
+    c.rota = pts; c.alvo = (k + 1) % 8; c.ocupado = true; transito.push(c); todosCarros.push(c);
+  }
+}
+// ═══ NOVA AURORA (cidade grande no fim da zona rural) ═══
+{
+  const T = TAMANHO, N = 7, lado = T - RUA, x0 = CIDX - N * T / 2, z0 = CIDZ - N * T / 2;
+  faixaTex(N * T + RUA, N * T + RUA, texAsfalto, CIDX, CIDZ, 0);
+  const lojasCid = { '1,1': 'armas', '5,1': 'conveniencia', '3,3': 'farmacia', '1,5': 'padaria', '5,5': 'mercado', '2,2': 'bar', '4,4': 'barbearia', '6,3': 'oficina' };
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const cx = x0 + i * T + T / 2, cz = z0 + j * T + T / 2, d = Math.hypot(cx - CIDX, cz - CIDZ), def = lojasCid[i + ',' + j];
+    caixa(lado, 0.2, lado, matCalc, cx, 0.06, cz, cena, false);
+    if (def) {
+      for (const dx of [-6, 6]) predio(cx + dx, cz - 7, 10, 10, sortear(10, 22));
+      for (const dx of [-10.8, 10.8]) predio(cx + dx, cz + 6.8, 6.8, 12.6, sortear(8, 15));
+      criarLoja(cx, cz + 7, DEF[def]);
+    } else if ((i + j * 3) % 7 === 0) {
+      plano(lado - 4, lado - 4, matPraca, cx, 0.12, cz);
+      for (let k = 0; k < 6; k++) arvore(cx + sortear(-11, 11), cz + sortear(-11, 11));
+    } else for (const dx of [-6, 6]) for (const dz of [-6, 6])
+      predio(cx + dx, cz + dz, sortear(8, 10), sortear(8, 10), sortear(10, 24) + Math.pow(Math.max(0, 1 - d / 160), 1.5) * sortear(40, 110));
+    const px = cx - lado / 2 + 0.7, pz = cz - lado / 2 + 0.7;
+    malha(geoPoste, matPoste, px, 3, pz); caixa(0.8, 0.25, 0.8, matLuz, px, 6.1, pz, cena, false); solido(px, pz, 0.4, 0.4);
+  }
+  for (let n = 0; n < 50; n++) {
+    const i = Math.floor(sortear(0, N)), j = Math.floor(sortear(0, N)), cx = x0 + i * T + T / 2, cz = z0 + j * T + T / 2, r = lado / 2 - 1.3;
+    const rota = [[cx - r, cz - r], [cx - r, cz + r], [cx + r, cz + r], [cx + r, cz - r]];
+    pessoa({ x: rota[0][0], z: rota[0][1], rota, vel: 1.8, nome: 'Cidadão', fala: FALAS_PAR });
+  }
+  for (let n = 0; n < 24; n++) { const c = criarCarro(escolher(coresCarro), x0 + Math.floor(sortear(0, N + 1)) * T + 4.8, sortear(z0 + 10, z0 + N * T - 10), 0, escolher(urbanos)); carros.push(c); todosCarros.push(c); }
+  for (let i = 0; i < 12; i++) {
+    const a = i % (N - 1), b = (i * 3) % (N - 2), x1 = x0 + a * T + 3, x2 = x0 + (a + 1) * T - 3, z1 = z0 + b * T + 3, z2 = z0 + (b + 2) * T - 3;
+    const c = criarCarro(escolher(coresCarro), x1, (z1 + z2) / 2, 0, escolher(['sedan', 'sedan', 'esportivo', 'picape', 'van', 'moto', 'onibus']));
+    c.rota = [[x1, z1], [x1, z2], [x2, z2], [x2, z1]]; c.alvo = 1; c.ocupado = true; transito.push(c); todosCarros.push(c);
+  }
+}
+// ═══ ILHAS: bairros e moradores extras ═══
+for (const [il, n] of [[ILHAS[0], 14], [ILHAS[1], 16]]) {
+  for (let tt = 0, f = 0; tt < 900 && f < n; tt++) {
+    const a = Math.random() * 6.283, d = sortear(60, il.r - 70), x = il.x + Math.cos(a) * d, z = il.z + Math.sin(a) * d;
+    if (colide(x, z, 9) || dRod(x, z) < 14 || (il.id === 'vulcao' && Math.hypot(x - VULCAO.x, z - VULCAO.z) < VULCAO.r + 10) || (il.id === 'aero' && Math.abs(z - (il.z + 60)) < 28)) continue;
+    casaAlv(x, z, sortear(7, 9), sortear(6, 8), 4.2, escolher([0, Math.PI / 2, Math.PI, -Math.PI / 2]), escolher(CORES_VILA), escolher(TELHAS), f === 0 ? DEF.casa : null); f++;
+    if (f % 2) { const rota = rotaLivre(x, z + 8, 10); pessoa({ x: rota[0][0], z: rota[0][1], rota, vel: 1.4, nome: 'Morador', fala: FALAS_ILHA }); }
+  }
+}
 const fixos = cena.children.filter(m => m.geometry && m !== ceu && !m.userData.teto && m.type !== 'Group' && (m.position.x || m.position.z) && !fumaca.includes(m) && !moedas.includes(m) && !objetos.includes(m) && Math.hypot(m.scale.x, m.scale.z) < 6 && !(m.geometry.parameters?.width > 100) && !(m.geometry.parameters?.radius > 50));
 let quadro = 0;
 function esconderLonge() {
