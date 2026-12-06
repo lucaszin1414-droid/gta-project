@@ -3286,7 +3286,7 @@ const CAM_MODOS = [
   { n: 'Baixa (cinema)', d: 1.2, h: -0.12 }, { n: 'Primeira pessoa', d: 0, h: 0 }, { n: 'Close-up (ombro)', d: 0.42, h: 0.06 }
 ];
 addEventListener('keydown', e => {
-  if (e.code === 'KeyC' || e.code === 'KeyV') && !e.repeat && comecou() && !pausado && !emInterior && !cena_) {
+  if ((e.code === 'KeyC' || e.code === 'KeyV') && !e.repeat && comecou() && !pausado && !emInterior && !cena_) {
     camModo = (camModo + 1) % CAM_MODOS.length; legenda('', 'Câmera: ' + CAM_MODOS[camModo].n, 1.5);
   }
 });
