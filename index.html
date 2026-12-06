@@ -3156,7 +3156,6 @@ for (const p of PONTES) {
     if (Math.floor(t / pas) % 4 === 1) for (const s of [-1, 1]) malha(new THREE.CylinderGeometry(0.6, 0.8, ym + 2.6, 8), conc, px(t + pas / 2) + (hor ? 0 : s * 3), (ym - 3.4) / 2, pz(t + pas / 2) + (hor ? s * 3 : 0), cena, false);
   }
 }
-}
 // ---- helpers ----
 function predioIlha(x, z, l, p, h, cor, def, vidro = false) {
   const g = new THREE.Group(); g.position.set(x, altura(x, z), z); cena.add(g); grupos.push(g);
