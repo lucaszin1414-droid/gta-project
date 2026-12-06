@@ -194,7 +194,7 @@ const VILAS = [
 ];
 const MORRO = { nome: 'Morro do Corvo', x: BORDA + 450, z: -530, r: 80 };
 const LAGOA = { nome: 'Lagoa Verde', x: BORDA + 1300, z: 330, r: 55 };
-
+const AERO = { x: BORDA + 430, z: -300 };
 const limitar = THREE.MathUtils.clamp;
 const suave = t => { t = limitar(t, 0, 1); return t * t * (3 - 2 * t); };
 const sortear = (a, b) => a + Math.random() * (b - a);
@@ -220,7 +220,7 @@ const ILHAS = [
   { id: 'vulcao', nome: 'Ilha do Vulcão', x: -1000, z: 430, r: 270 }
 ];
 const VULCAO = { x: -940, z: 500, r: 130 };
-const PONTES = [{ x1: -790, z1: -300, x2: -340, z2: -300, w: 12 }, { x1: -1000, z1: -75, x2: -1000, z2: 165, w: 12 }];
+const PONTES = [{ x1: -790, z1: -300, x2: -385, z2: -300, w: 12 }, { x1: -1000, z1: -75, x2: -1000, z2: 165, w: 12 }];
 const naPonte = (x, z, r = 0) => PONTES.some(p => {
   const h = p.w / 2 - r;
   return p.z1 === p.z2 ? x >= Math.min(p.x1, p.x2) && x <= Math.max(p.x1, p.x2) && Math.abs(z - p.z1) < h
@@ -242,9 +242,17 @@ function ilhaH(x, z) {
   }
   return null;
 }
+const ponteDe = (x, z) => PONTES.find(p => p.z1 === p.z2
+  ? x >= Math.min(p.x1, p.x2) && x <= Math.max(p.x1, p.x2) && Math.abs(z - p.z1) < p.w / 2
+  : z >= Math.min(p.z1, p.z2) && z <= Math.max(p.z1, p.z2) && Math.abs(x - p.x1) < p.w / 2);
+const ponteY = (p, x, z) => {
+  const hor = p.z1 === p.z2, a = hor ? Math.min(p.x1, p.x2) : Math.min(p.z1, p.z2), len = hor ? Math.abs(p.x2 - p.x1) : Math.abs(p.z2 - p.z1);
+  return 0.3 + 3.4 * Math.sin(Math.PI * limitar(((hor ? x : z) - a) / len, 0, 1));
+};
+let semPonte = false;
 function alturaIlha(x, z) {
   const h = ilhaH(x, z);
-  if (naPonte(x, z) && x < oeste(z) + 6) return h === null ? 0.5 : Math.max(0.5, h);
+  if (!semPonte) { const p = ponteDe(x, z); if (p) return Math.max(ponteY(p, x, z), h ?? -9); }
   return h;
 }
 function ilhasMapa(circ, ret) {
@@ -276,6 +284,7 @@ function altura(x, z) {
     for (const z0 of EST_EW) h *= suave((Math.abs(z - z0) - 8) / 30);
     for (const r of ESTRADAS) h *= suave((Math.abs(x - r) - 8) / 30);
     h *= suave((Math.hypot(x - ZE_POS[0], z - ZE_POS[1]) - 14) / 20);
+    h *= suave(Math.max(Math.abs(x - AERO.x) - 135, Math.abs(z - AERO.z) - 80) / 25);
     for (const v of VILAS) h *= suave((Math.hypot(x - v.x, z - v.z) - v.r) / 30);
     const dm = Math.hypot(x - MORRO.x, z - MORRO.z);
     if (dm < MORRO.r + 25) h += 26 * suave(1 - dm / (MORRO.r + 25));       // morro da favela
@@ -761,12 +770,14 @@ function corTerreno(x, z) {
   c = misturar(c, AREIA, suave((oeste(z) + 34 - x) / 22));
   return c;
 }
+  semPonte = true;
 const pos = geoChao.attributes.position, tons = [];
 for (let i = 0; i < pos.count; i++) {
   const x = pos.getX(i), z = pos.getZ(i);
   pos.setY(i, altura(x, z) - (Math.abs(x) < BORDA + 4 && Math.abs(z) < BORDA + 4 ? 0.2 : 0));
   tons.push(...corTerreno(x, z));
 }
+  semPonte = false;
 geoChao.setAttribute('color', new THREE.Float32BufferAttribute(tons, 3));
 geoChao.computeVertexNormals();
 texGrama.repeat.set(230, 155);
@@ -956,6 +967,7 @@ for (const [fx, fz] of fazendas) {
     if (VILAS.some(v => Math.hypot(x - v.x, z - v.z) < v.r + 8)) return false;
     if (Math.hypot(x - MORRO.x, z - MORRO.z) < MORRO.r + 8 || Math.hypot(x - LAGOA.x, z - LAGOA.z) < LAGOA.r + 12) return false;
     if (Math.hypot(x - ZE_POS[0], z - ZE_POS[1]) < 24) return false;
+        if (Math.abs(x - AERO.x) < 150 && Math.abs(z - AERO.z) < 95) return false;
     return !fazendas.some(([a, b]) => x > a - 15 && x < a + 40 && z > b - 15 && z < b + 52);
   };
   for (let n = 0; n < 260000 && lista.length < 6500; n++) {
@@ -3130,12 +3142,20 @@ for (const il of ILHAS) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); g.computeVertexNormals();
   malha(g, mat(0xffffff, { vertexColors: true, roughness: 1 }), 0, 0, 0, cena, false);
 }
-// ---- pontes ----
+// ---- pontes (em arco) ----
 for (const p of PONTES) {
-  const hor = p.z1 === p.z2, len = hor ? Math.abs(p.x2 - p.x1) : Math.abs(p.z2 - p.z1), cx = (p.x1 + p.x2) / 2, cz = (p.z1 + p.z2) / 2;
-  caixa(hor ? len : p.w, 0.4, hor ? p.w : len, mat(0x77797c), cx, 0.35, cz, cena, false);
-  for (const s of [-1, 1]) caixa(hor ? len : 0.3, 0.9, hor ? 0.3 : len, mat(0xe0e0e0), hor ? cx : cx + s * p.w / 2, 1, hor ? cz + s * p.w / 2 : cz, cena, false);
-  for (let t = -len / 2 + 6; t < len / 2; t += 14) for (const s of [-1, 1]) malha(new THREE.CylinderGeometry(0.5, 0.5, 5, 8), mat(0x5d5f61), hor ? cx + t : cx + s * 4.5, -2, hor ? cz + s * 4.5 : cz + t, cena, false);
+  const hor = p.z1 === p.z2, a = hor ? Math.min(p.x1, p.x2) : Math.min(p.z1, p.z2), len = hor ? Math.abs(p.x2 - p.x1) : Math.abs(p.z2 - p.z1), pas = 10;
+  const asf = mat(0x3a3a3f), cim = mat(0xd8d8d8), conc = mat(0x6d6f72);
+  for (let t = 0; t < len; t += pas) {
+    const px = q => hor ? a + q : p.x1, pz = q => hor ? p.z1 : a + q;
+    const y0 = ponteY(p, px(t), pz(t)), y1 = ponteY(p, px(t + pas), pz(t + pas)), ym = (y0 + y1) / 2, incl = Math.atan2(y1 - y0, pas);
+    const seg = new THREE.Group(); seg.position.set(px(t + pas / 2), ym - 0.2, pz(t + pas / 2)); cena.add(seg);
+    if (hor) seg.rotation.z = incl; else seg.rotation.x = -incl;
+    caixa(hor ? pas + 0.1 : p.w, 0.4, hor ? p.w : pas + 0.1, asf, 0, 0, 0, seg, false);
+    for (const s of [-1, 1]) caixa(hor ? pas + 0.1 : 0.3, 1, hor ? 0.3 : pas + 0.1, cim, hor ? 0 : s * p.w / 2, 0.7, hor ? s * p.w / 2 : 0, seg, false);
+    if (Math.floor(t / pas) % 4 === 1) for (const s of [-1, 1]) malha(new THREE.CylinderGeometry(0.6, 0.8, ym + 2.6, 8), conc, px(t + pas / 2) + (hor ? 0 : s * 3), (ym - 3.4) / 2, pz(t + pas / 2) + (hor ? s * 3 : 0), cena, false);
+  }
+}
 }
 // ---- helpers ----
 function predioIlha(x, z, l, p, h, cor, def, vidro = false) {
@@ -3231,29 +3251,25 @@ const FALAS_ILHA = ['Esse vulcão dorme há cem anos... acho.', 'A água aqui é
   for (let k = 0; k < 4; k++) criarAnimal('cachorro', bx + sortear(-120, 120), bz + sortear(-100, 100));
 }
 
-// ---- AEROPORTO NA ILHA PRINCIPAL (perto da praia oeste) ----
+// ---- AEROPORTO RURAL ----
 {
-  const ax = oeste(0) + 80, az = 180;
-  // pista paralela à costa
-  plano(220, 18, mat(0x2c2c30, { roughness: 0.9 }), ax + 40, 0.4, az);
-  for (let i = -5; i <= 5; i++) caixa(8, 0.03, 0.6, matBranco, ax + 40 + i * 18, 0.42, az, cena, false);
-  // terminal e hangar
-  predioIlha(ax - 20, az - 35, 28, 12, 7, 0xdfe6ee, DEF.terminal, true);
-  predioIlha(ax + 90, az - 30, 22, 16, 8, 0x8a9aa6, DEF.hangar);
-  // torre
-  const tx = ax + 30, tz = az - 50;
+  const ax = AERO.x, az = AERO.z, y = 0.14;
+  const luzP = mat(0xfff2a0, { emissive: 0xffee66, emissiveIntensity: 1.4 });
+  plano(240, 20, mat(0x2c2c30, { roughness: 0.9 }), ax, y, az);
+  plano(14, 50, mat(0x34343a, { roughness: 0.9 }), ax - 40, y + 0.01, az - 35);
+  for (let i = -5; i <= 5; i++) caixa(8, 0.03, 0.6, matBranco, ax + i * 20, y + 0.04, az, cena, false);
+  for (let i = -6; i <= 6; i++) for (const s of [-1, 1]) caixa(0.5, 0.5, 0.5, luzP, ax + i * 20, y + 0.25, az + s * 11, cena, false);
+  predioIlha(ax - 30, az - 70, 28, 12, 7, 0xdfe6ee, DEF.terminal, true);
+  predioIlha(ax + 75, az - 65, 22, 16, 8, 0x8a9aa6, DEF.hangar);
+  const tx = ax + 25, tz = az - 70;
   predioIlha(tx, tz, 6, 6, 4, 0xcfd8dc, DEF.torre);
   malha(new THREE.CylinderGeometry(1.6, 2, 18, 12), mat(0xe0e0e0), tx, altura(tx, tz) + 9, tz); solido(tx, tz, 4, 4, 18);
   malha(new THREE.CylinderGeometry(3.2, 2.4, 3, 12), matVidro, tx, altura(tx, tz) + 19, tz);
-  // aviões estáticos + um funcional
-  aviaoDecor(ax + 20, az + 12, 0, 0x1565c0, 0.85);
-  aviaoDecor(ax + 70, az + 10, 0.2, 0xc62828, 1.1);
-  // placas
-  placa('AEROPORTO PORTO BRASA', 8, 1.3, ax + 40, 4, az - 45, cena, '#fff', '#0d47a1');
-  for (let i = 0; i < 4; i++) carroIlha(escolher(coresCarro), ax - 40 + i * 6, az - 55, 0, 'sedan');
-  // aviões funcionais (entráveis + voo)
-  const av1 = criarCarro(0x1565c0, ax + 10, az + 8, 0, 'aviao'); carros.push(av1); todosCarros.push(av1);
-  const av2 = criarCarro(0xc62828, ax + 55, az + 6, 0.15, 'aviao'); carros.push(av2); todosCarros.push(av2);
+  aviaoDecor(ax - 60, az - 38, Math.PI / 2, 0x1565c0, 0.85);
+  aviaoDecor(ax + 30, az - 38, Math.PI / 2, 0xc62828, 1.1);
+  placa('AEROPORTO PORTO BRASA', 8, 1.3, ax + 5, 4, az - 90, cena, '#fff', '#0d47a1');
+  for (let i = 0; i < 4; i++) carroIlha(escolher(coresCarro), ax - 45 + i * 6, az - 95, 0, 'sedan');
+  for (const [cor, dx] of [[0x1565c0, -50], [0xc62828, 40]]) { const a = criarCarro(cor, ax + dx, az, Math.PI / 2, 'aviao'); carros.push(a); todosCarros.push(a); }
 }
 
 // ===== EXTRAS DAS ILHAS =====
